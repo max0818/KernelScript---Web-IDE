@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>KernelScript - Web Edition</title>
+		<link rel="stylesheet" href="css/main.css">
+		<link rel="stylesheet" href="css/ide.css">
+	</head>
+	<body>
+		<main>
+			<aside>
+				<div>
+					<h2>
+						<span>KernelScript Web IDE</span>
+						<sub>
+							<small>by max0818</small>
+						</sub>
+					</h2>
+				</div>
+				<div></div>
+				<div>
+					<div>
+						<button id="runBtn">Запустить</button>
+						<button id="downloadBtn">Скачать KS-файл</button>
+						<button id="compBtn">Скомпилировать в KSBIN-файл</button>
+					</div>
+				</div>
+			</aside>
+			<article class="body">
+				<article id="lines">1</article>
+				<textarea class="code" autofocus></textarea>
+			</article>
+			<article class="console"></article>
+		</main>
+	</body>
+	<script src="js/interpretation.js"></script>
+	<script src="js/ide.js"></script>
+	<script src="js/main.js"></script>
+</html>

@@ -1,0 +1,24 @@
+body,
+html {
+	margin: 0;
+	height: 100vh;
+	overflow: hidden;
+	color: var(--main-color);
+	background: var(--main-bg);
+	font-family: var(--main-font);
+}
+
+:root {
+	scroll-behavior: smooth;
+	cursor: default;
+
+	/* Главное */
+	--main-color: #ccc;
+	--main-color-alt: #aaa;
+	--main-bg: #000;
+	--main-bg-alt: #222;
+	--main-font: Arial;
+	--main-margin: 15px;
+	--main-margin-half: calc(vaR(--main-margin) * .5);
+	--main-transition: .125s all;
+}

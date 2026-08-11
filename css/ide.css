@@ -1,0 +1,80 @@
+main {
+	position: relative;
+	height: 100vh;
+	width: 100vw;
+	display: grid;
+	grid-template-rows: max-content 1fr;
+	overflow: hidden;
+}
+
+aside {
+	width: 100%;
+	display: grid;
+	grid-template-columns: max-content 1fr max-content;
+	border-bottom: 2px solid var(--main-color);
+}
+
+aside>div:nth-child(1) {
+	padding-left: var(--main-margin);
+}
+
+aside>div:nth-child(3) {
+	height: 100%;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding-right: var(--main-margin);
+}
+
+aside button {
+	color: var(--main-color);
+	background: var(--main-bg);
+	border: 1px solid var(--main-color);
+	padding: var(--main-margin-half) var(--main-margin);
+	border-radius: 1000vh;
+	cursor: pointer;
+	transition: var(--main-transition);
+}
+
+aside button:hover {
+	color: var(--main-bg);
+	background: var(--main-color);
+}
+
+aside button:active {
+	opacity: .75;
+}
+
+.body {
+	height: 100%;
+	width: calc(100vw);
+	overflow-x: hidden;
+	overflow-y: scroll;
+	font-family: Consolas;
+	background: var(--main-bg-alt);
+	display: grid;
+	grid-template-columns: max-content 1fr;
+}
+
+#lines {
+	height: 100%;
+	min-width: 3ch;
+	padding: var(--main-margin-half);
+	text-align: right;
+	color: var(--main-color-alt);
+	border-right: 1px solid var(--main-color-alt);
+}
+
+.code {
+	height: 100%;
+	overflow: hidden;
+	padding: var(--main-margin-half);
+	outline: none;
+	cursor: text;
+	background: none;
+	border: none;
+	font-size: 16px;
+	color: var(--main-color);
+	resize: none;
+	tab-size: 4;
+}
