@@ -157,6 +157,12 @@ class TokensCreator {
 		}
 	}
 
+	getStrings() {
+		if (this.code.length > 0) {
+			
+		}
+	}
+
 	getTokens() {
 		if (this.code.length > 0) {
 			if (this.tempSymbolsArray.length > 0) {
@@ -164,23 +170,10 @@ class TokensCreator {
 					const idx = this.code.indexOf(this.tempSymbolsArray[i]);
 					const temp = this.code.slice(0, idx);
 
-					if (
-						temp[0] === '"' ||
-						temp[0] === '\'' ||
-						temp[0] === '`'
-					) {
-						this.code = this.code.slice(idx);
+					if (temp.length > 0) this.tokens.push(temp);
+					if (this.tempSymbolsArray[i] !== ' ') this.tokens.push(this.tempSymbolsArray[i]);
 
-						const temp2 = this.code.slice(0, this.code.indexOf(temp[0]) + 1);
-						this.tokens.push(temp + temp2);
-
-						this.code = this.code.slice(this.code.indexOf(temp[0]) + 1);
-					} else {
-						if (temp.length > 0) this.tokens.push(temp);
-						if (this.tempSymbolsArray[i] !== ' ') this.tokens.push(this.tempSymbolsArray[i]);
-
-						this.code = this.code.slice(idx + 1);
-					}
+					this.code = this.code.slice(idx + 1);
 				}
 			}
 
@@ -192,7 +185,6 @@ class TokensCreator {
 			this.code = this.code.slice(idx + 1);
 
 			TokensCreator.repSep(this.tokens);
-			TokensCreator.remDblSep(this.tokens);
 		}
 
 		console.log(this.tokens);
@@ -206,30 +198,6 @@ class TokensCreator {
 		if (array.length > 0) {
 			for (let i = 0; i < array.length; i++) {
 				if (array[i] === ';') array[i] = '\n';
-			}
-		}
-	}
-
-	static remDblSep(array) {
-		if (array.length > 0) {
-			let lastIndex = array.indexOf('\n');
-
-			for (let i = lastIndex + 1; i < array.length; i++) {
-				if (array[i] === '\n' && i === lastIndex + 1) {
-					array[i] = ';;';
-				} else if (array[i] === '\n') {
-					lastIndex = i;
-				}
-			}
-
-			let lastIndexNearTab = array.indexOf('\n');
-
-			for (let i = lastIndexNearTab + 1; i < array.length; i++) {
-				if (array[i] === '\t' && i === lastIndexNearTab + 1) {
-					array[i - 1] = ';;';
-				} else if (array[i] === '\n') {
-					lastIndexNearTab = i;
-				}
 			}
 		}
 	}
