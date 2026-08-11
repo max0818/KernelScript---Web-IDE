@@ -12,11 +12,51 @@ code.oninput = () => {
 code.onkeydown = e => {
 	if (e.key === 'Tab') {
 		e.preventDefault();
+
+		const start = code.selectionStart;
+		const end = code.selectionEnd;
+		
+		code.value = code.value.substring(0, start) + '\t' + code.value.substring(end);
+		code.selectionEnd = start + 1;
+		code.selectionStart = start + 1;
+	} else if (
+		e.key === '"' ||
+		e.key === '\'' ||
+		e.key === '`'
+	) {
+		e.preventDefault();
+
+		const start = code.selectionStart;
+		const end = code.selectionEnd;
+		
+		code.value = code.value.substring(0, start) + e.key + e.key + code.value.substring(end);
+		code.selectionEnd = start + 1;
+		code.selectionStart = start + 1;
+	} else if (e.key === '(') {
+		e.preventDefault();
 		
 		const start = code.selectionStart;
 		const end = code.selectionEnd;
 
-		code.value = code.value.substring(0, start) + '\t' + code.value.substring(end);
+		code.value = code.value.substring(0, start) + '()' + code.value.substring(end);
+		code.selectionEnd = start + 1;
+		code.selectionStart = start + 1;
+	} else if (e.key === '[') {
+		e.preventDefault();
+		
+		const start = code.selectionStart;
+		const end = code.selectionEnd;
+
+		code.value = code.value.substring(0, start) + '[]' + code.value.substring(end);
+		code.selectionEnd = start + 1;
+		code.selectionStart = start + 1;
+	} else if (e.key === '{') {
+		e.preventDefault();
+		
+		const start = code.selectionStart;
+		const end = code.selectionEnd;
+
+		code.value = code.value.substring(0, start) + '{}' + code.value.substring(end);
 		code.selectionEnd = start + 1;
 		code.selectionStart = start + 1;
 	}

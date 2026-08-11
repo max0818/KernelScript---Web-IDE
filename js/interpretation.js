@@ -9,7 +9,6 @@ class TokensCreator {
 		'(', ')',
 		'[', ']',
 		'{', '}',
-		'"', '\'', '`',
 	];
 
 	/*[
@@ -156,8 +155,6 @@ class TokensCreator {
 				if (TokensCreator.Symbols.includes(this.code[i])) this.tempSymbolsArray.push(this.code[i]);
 			}
 		}
-
-		console.log(this.tempSymbolsArray);
 	}
 
 	getTokens() {
@@ -167,6 +164,7 @@ class TokensCreator {
 					const idx = this.code.indexOf(this.tempSymbolsArray[i]);
 					const temp = this.code.slice(0, idx);
 	
+					if (temp[0] === '"') 
 					if (temp.length > 0) this.tokens.push(temp);
 					if (this.tempSymbolsArray[i] !== ' ') this.tokens.push(this.tempSymbolsArray[i]);
 	
