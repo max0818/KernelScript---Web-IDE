@@ -163,12 +163,24 @@ class TokensCreator {
 				for (let i = 0; i < this.tempSymbolsArray.length; i++) {
 					const idx = this.code.indexOf(this.tempSymbolsArray[i]);
 					const temp = this.code.slice(0, idx);
-	
-					if (temp[0] === '"') 
-					if (temp.length > 0) this.tokens.push(temp);
-					if (this.tempSymbolsArray[i] !== ' ') this.tokens.push(this.tempSymbolsArray[i]);
-	
-					this.code = this.code.slice(idx + 1);
+
+					if (
+						temp[0] === '"' ||
+						temp[0] === '\'' ||
+						temp[0] === '`'
+					) {
+						this.code = this.code.slice(idx);
+
+						const temp2 = this.code.slice(0, this.code.indexOf(temp[0]) + 1);
+						this.tokens.push(temp + temp2);
+
+						this.code = this.code.slice(this.code.indexOf(temp[0]) + 1);
+					} else {
+						if (temp.length > 0) this.tokens.push(temp);
+						if (this.tempSymbolsArray[i] !== ' ') this.tokens.push(this.tempSymbolsArray[i]);
+
+						this.code = this.code.slice(idx + 1);
+					}
 				}
 			}
 
