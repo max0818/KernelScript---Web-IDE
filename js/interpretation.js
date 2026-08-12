@@ -8,8 +8,9 @@ class TokensCreator {
 		',',
 		'(', ')',
 		'[', ']',
-		'{', '}',
+		'{', '}'
 	];
+	static QuotesSymbols = ['"', '\'', '`'];
 
 	/*[
 		'flag', 'import', 'from', // Начало файла
@@ -142,25 +143,79 @@ class TokensCreator {
 
 	init() {
 		this.tokens = [];
+		this.strings = [];
 
 		this.tempSymbolsArray = [];
 		this.getSymbolsFromCode();
-
-		this.getTokens();
 	}
 
 	getSymbolsFromCode() {
 		if (this.code.length > 0) {
 			for (let i = 0; i < this.code.length; i++) {
-				if (TokensCreator.Symbols.includes(this.code[i])) this.tempSymbolsArray.push(this.code[i]);
+				if (TokensCreator.Symbols.includes(this.code[i])) {
+					this.tempSymbolsArray.push(this.code[i]);
+				}
 			}
 		}
+
+		this.getStrings();
 	}
 
 	getStrings() {
 		if (this.code.length > 0) {
+			const tempQuotesArray = [];
+			const tempOddQuotesArray = [];
+
+			let copyCode = this.code;
+			let newCode = '';
+
+			let lastQuote = null;
+			for (let i = 0; i < copyCode.length; i++) {
+				if (TokensCreator.QuotesSymbols.includes(copyCode[i])) {
+					if (lastQuote === null) {
+						lastQuote = copyCode[i];
+						tempQuotesArray.push(copyCode[i]);
+					} else if (copyCode[i] === lastQuote && copyCode[i - 1] !== '\\') {
+						lastQuote = null;
+						tempQuotesArray.push(copyCode[i]);
+					}
+				}
+			}
+
+			if (tempQuotesArray.length > 0) {
+				for (let i = 0; i < tempQuotesArray.length; i += 2) {
+					tempOddQuotesArray.push(tempQuotesArray[i]);
+				}
+			}
+
+			if (tempOddQuotesArray.length > 0) {
+				for (let i = 0; i < tempOddQuotesArray.length; i++) {
+					const idx = copyCode.indexOf(tempOddQuotesArray[i]);
+					
+					newCode += copyCode.slice(0, idx);
+					newCode += '"';
+
+					copyCode = copyCode.slice(idx + 1);
+
+					const idx2 = TokensCreator.checkString(copyCode, tempOddQuotesArray[i]);
+					if (idx2 === null) return;
+
+					const temp = tempOddQuotesArray[i] + copyCode.slice(0, idx2 + 1);
+
+					copyCode = copyCode.slice(idx2 + 1);
+
+					this.strings.push(temp);
+				}
+
+				newCode += copyCode;
+			}
+
+			if (tempOddQuotesArray.length === 0) newCode = this.code;
 			
+			this.code = newCode;
 		}
+
+		this.getTokens();
 	}
 
 	getTokens() {
@@ -171,7 +226,9 @@ class TokensCreator {
 					const temp = this.code.slice(0, idx);
 
 					if (temp.length > 0) this.tokens.push(temp);
-					if (this.tempSymbolsArray[i] !== ' ') this.tokens.push(this.tempSymbolsArray[i]);
+					if (this.tempSymbolsArray[i] !== ' ') {
+						this.tokens.push(this.tempSymbolsArray[i]);
+					}
 
 					this.code = this.code.slice(idx + 1);
 				}
@@ -192,6 +249,19 @@ class TokensCreator {
 
 	getTokensArray() {
 		return this.tokens;
+	}
+
+	setStrings() {
+		//
+	}
+
+	static checkString(code, quoteType) {
+		if (code.length > 0) {
+			for (let i = 0; i < code.length; i++) {
+				if (code[i] === quoteType && code[i - 1] !== '\\') return i;
+			}
+			return null;
+		}
 	}
 
 	static repSep(array) {
