@@ -174,8 +174,10 @@ class TokensAssembler {
 
 	parse() {
 		if (this.tokens.length > 0) {
+			const tokenData = {keyword: null};
+
 			for (let i = 0; i < this.tokens.length; i++) {
-				console.log(this.tokens[i]);
+				//
 			}
 		}
 	}
