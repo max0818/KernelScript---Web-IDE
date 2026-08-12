@@ -241,9 +241,8 @@ class TokensCreator {
 			this.code = this.code.slice(idx + 1);
 
 			TokensCreator.repSep(this.tokens);
+			this.setStrings();
 		}
-
-		console.log(this.tokens);
 	}
 
 	getTokensArray() {
@@ -251,7 +250,16 @@ class TokensCreator {
 	}
 
 	setStrings() {
-		//
+		if (this.tokens.length > 0) {
+			let temp = 0;
+
+			for (let i = 0; i < this.tokens.length; i++) {
+				if (this.tokens[i] === '"') {
+					this.tokens[i] = this.strings[temp];
+					temp++;
+				}
+			}
+		}
 	}
 
 	static checkString(code, quoteType) {
