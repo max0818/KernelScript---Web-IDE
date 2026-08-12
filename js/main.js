@@ -18,6 +18,6 @@ document.onkeydown = e => {
 	}
 };
 
-runBtn.onclick = () => new TokensCreator(code.value);
+runBtn.onclick = () => new TokensAssembler(code.value);
 downloadBtn.onclick = () => alert('Download');
 compBtn.onclick = () => alert('Compiling');

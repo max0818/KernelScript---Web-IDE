@@ -1,4 +1,5 @@
-class TokensCreator {
+// Получение токенов
+class TokensCollector {
 	static Symbols = [
 		' ',
 		'\n', ';',
@@ -11,129 +12,6 @@ class TokensCreator {
 		'{', '}'
 	];
 	static QuotesSymbols = ['"', '\'', '`'];
-
-	/*[
-		'flag', 'import', 'from', // Начало файла
-		'var', 'const', // Переменные и константы
-		'if', 'elif', 'else', // Условия
-		'while', 'do', 'for', 'break', // Циклы
-		'switch', 'case', // Проверка
-		'fun', 'return', 'async', 'await', 'pass', // Функции
-		'try', 'catch', 'finally', // Асинхронность
-		'class', 'extends', 'init', 'new', 'this', // Классы
-		'export', // Экспорт
-
-		'=', '+=', '-=', '*=', '/=', '++', '--', // Присвоение
-		'+', '-', '*', '/', '**', '%', // Арифметика
-		'==', '!=', '<', '>', '<=', '>=', // Сравнение
-		'&', '|', '<<', '>>', // Операции с битами
-
-		'true', 'false', // Положительное и отрицательное значения
-		'not', 'or', 'and', // Логические операторы
-
-		'bool', // Логика
-		'int', 'float', // Числа
-		'string', // Строки
-		'array', 'object', // Сложные
-		'function', 'class', // Структуры
-
-		'undefined', 'NaN', 'Infinity', // Доп. значения
-
-		// Спец. символы
-		'\t', '\n', ';', ':', '?',
-		'(', ')', '[', ']', '{', '}',
-		'"', '\'', '`',
-
-		'print'//, 'input', // Вывод и ввод
-	];
-	static FlagsWords = {
-		'Console': [
-			'print',
-			'input',
-			'clear',
-		],
-		'Math': [
-			'sqrt',
-			'random',
-			'round',
-			'floor',
-			'min',
-			'max',
-			'PI',
-			'E',
-			'toInt',
-			'toFloat',
-		],
-		'String': [
-			'slice',
-			'includes',
-			'repeat',
-			'indexOf',
-			'lastIndexOf',
-			'toUpperCase',
-			'toLowerCase',
-			'toString',
-			'size',
-		],
-		'Array': [
-			'includes',
-			'indexOf',
-			'lastIndexOf',
-			'push',
-			'pop',
-			'copy',
-			'delete',
-			'typeOfArray',
-			'sort',
-			'forEach',
-			'map',
-		],
-		'Object': [
-			'getKeys',
-			'getValues',
-			'getAll',
-			'copy',
-			'in',
-			'delete',
-			'freeze',
-			'size',
-		],
-		'JSON': [
-			'stringify',
-			'parse',
-		],
-		'Navigator': [
-			'Date',
-			'System',
-			'Keyboard',
-			'Mouse',
-			'Gamepad',
-			'Audio',
-			'2D',
-			'Network',
-			'Bluetooth',
-			'NFC',
-			'FileSystem',
-		],
-		'CPU': [
-			'info',
-			'thread',
-			'core',
-			'free',
-			'call',
-			'asm',
-		],
-		'RAM': [
-			'disableAutoFree',
-			'info',
-			'read',
-			'write',
-			'free',
-		],
-		'Typing': [
-			'disableAutoTyping',
-		],
-	};*/
 
 	constructor(code) {
 		this.code = code.trim();
@@ -160,7 +38,7 @@ class TokensCreator {
 
 			let lastQuote = null;
 			for (let i = 0; i < copyCode.length; i++) {
-				if (TokensCreator.QuotesSymbols.includes(copyCode[i])) {
+				if (TokensCollector.QuotesSymbols.includes(copyCode[i])) {
 					if (lastQuote === null) {
 						lastQuote = copyCode[i];
 						tempQuotesArray.push(copyCode[i]);
@@ -186,7 +64,7 @@ class TokensCreator {
 
 					copyCode = copyCode.slice(idx + 1);
 
-					const idx2 = TokensCreator.checkString(copyCode, tempOddQuotesArray[i]);
+					const idx2 = TokensCollector.checkString(copyCode, tempOddQuotesArray[i]);
 					if (idx2 === null) return;
 
 					const temp = tempOddQuotesArray[i] + copyCode.slice(0, idx2 + 1);
@@ -210,7 +88,7 @@ class TokensCreator {
 
 		if (this.code.length > 0) {
 			for (let i = 0; i < this.code.length; i++) {
-				if (TokensCreator.Symbols.includes(this.code[i])) {
+				if (TokensCollector.Symbols.includes(this.code[i])) {
 					this.tempSymbolsArray.push(this.code[i]);
 				}
 			}
@@ -240,7 +118,7 @@ class TokensCreator {
 
 			this.code = this.code.slice(idx + 1);
 
-			TokensCreator.repSep(this.tokens);
+			TokensCollector.repSep(this.tokens);
 			this.setStrings();
 		}
 	}
@@ -279,3 +157,155 @@ class TokensCreator {
 		}
 	}
 }
+
+// Сборка токенов
+class TokensAssembler {
+	constructor(code) {
+		this.tokens = new TokensCollector(code).getTokensArray();
+
+		this.init();
+	}
+
+	init() {
+		this.parsed = [];
+
+		this.parse();
+	}
+
+	parse() {
+		if (this.tokens.length > 0) {
+			for (let i = 0; i < this.tokens.length; i++) {
+				console.log(this.tokens[i]);
+			}
+		}
+	}
+}
+
+
+
+/*
+
+[
+	'flag', 'import', 'from', // Начало файла
+	'var', 'const', // Переменные и константы
+	'if', 'elif', 'else', // Условия
+	'while', 'do', 'for', 'break', // Циклы
+	'switch', 'case', // Проверка
+	'fun', 'return', 'async', 'await', 'pass', // Функции
+	'try', 'catch', 'finally', // Асинхронность
+	'class', 'extends', 'init', 'new', 'this', // Классы
+	'export', // Экспорт
+
+	'=', '+=', '-=', '*=', '/=', '++', '--', // Присвоение
+	'+', '-', '*', '/', '**', '%', // Арифметика
+	'==', '!=', '<', '>', '<=', '>=', // Сравнение
+	'&', '|', '<<', '>>', // Операции с битами
+
+	'true', 'false', // Положительное и отрицательное значения
+	'not', 'or', 'and', // Логические операторы
+
+	'bool', // Логика
+	'int', 'float', // Числа
+	'string', // Строки
+	'array', 'object', // Сложные
+	'function', 'class', // Структуры
+
+	'undefined', 'NaN', 'Infinity', // Доп. значения
+
+	// Спец. символы
+	'\t', '\n', ';', ':', '?',
+	'(', ')', '[', ']', '{', '}',
+	'"', '\'', '`',
+
+	'print'//, 'input', // Вывод и ввод
+];
+static FlagsWords = {
+	'Console': [
+		'print',
+		'input',
+		'clear',
+	],
+	'Math': [
+		'sqrt',
+		'random',
+		'round',
+		'floor',
+		'min',
+		'max',
+		'PI',
+		'E',
+		'toInt',
+		'toFloat',
+	],
+	'String': [
+		'slice',
+		'includes',
+		'repeat',
+		'indexOf',
+		'lastIndexOf',
+		'toUpperCase',
+		'toLowerCase',
+		'toString',
+		'size',
+	],
+	'Array': [
+		'includes',
+		'indexOf',
+		'lastIndexOf',
+		'push',
+		'pop',
+		'copy',
+		'delete',
+		'typeOfArray',
+		'sort',
+		'forEach',
+		'map',
+	],
+	'Object': [
+		'getKeys',
+		'getValues',
+		'getAll',
+		'copy',
+		'in',
+		'delete',
+		'freeze',
+		'size',
+	],
+	'JSON': [
+		'stringify',
+		'parse',
+	],
+	'Navigator': [
+		'Date',
+		'System',
+		'Keyboard',
+		'Mouse',
+		'Gamepad',
+		'Audio',
+		'2D',
+		'Network',
+		'Bluetooth',
+		'NFC',
+		'FileSystem',
+	],
+	'CPU': [
+		'info',
+		'thread',
+		'core',
+		'free',
+		'call',
+		'asm',
+	],
+	'RAM': [
+		'disableAutoFree',
+		'info',
+		'read',
+		'write',
+		'free',
+	],
+	'Typing': [
+		'disableAutoTyping',
+	],
+};
+
+*/
