@@ -24,6 +24,8 @@ class TokensCollector {
 		this.strings = [];
 
 		this.getStrings();
+		this.remMultCom();
+		this.remSingCom();
 		this.getSymbolsFromCode();
 		this.getTokens();
 	}
@@ -83,6 +85,60 @@ class TokensCollector {
 		}
 	}
 
+	remMultCom() {
+		if (this.code.length > 0) {
+			let copyCode = this.code;
+			let tempCount = 0;
+			let tempCode = '';
+
+			for (let i = 0; i < copyCode.length; i++) {
+				if (copyCode[i] === '/' && copyCode[i + 1] === '*') tempCount++;
+			}
+
+			if (tempCount > 0) {
+				for (let i = 0; i < tempCount; i++) {
+					const idx = copyCode.indexOf('/*');
+
+					tempCode += copyCode.slice(0, idx);
+
+					const idx2 = copyCode.indexOf('*/');
+					copyCode = copyCode.slice(idx2 + 2);
+				}
+
+				tempCode += copyCode;
+				this.code = tempCode.trim();
+			}
+		}
+	}
+
+	remSingCom() {
+		if (this.code.length > 0) {
+			let copyCode = this.code;
+			let tempCount = 1;
+			let tempCode = '';
+
+			for (let i = 0; i < this.code.length; i++) {
+				if (copyCode[i] === '\n') tempCount++;
+			}
+
+			for (let i = 0; i < tempCount; i++) {
+				const idx = TokensCollector.checkSingCom(copyCode);
+				const temp = copyCode.slice(0, idx);
+				const idx2 = temp.indexOf('#');
+
+				if (idx2 > -1) {
+					tempCode += copyCode.slice(0, idx2) + '\n';
+					copyCode = copyCode.slice(idx + 1);
+				} else {
+					tempCode += copyCode.slice(0, idx + 1);
+					copyCode = copyCode.slice(idx + 1);
+				}
+			}
+
+			this.code = tempCode.trim();
+		}
+	}
+
 	getSymbolsFromCode() {
 		this.tempSymbolsArray = [];
 
@@ -120,6 +176,7 @@ class TokensCollector {
 
 			TokensCollector.repSep(this.tokens);
 			this.setStrings();
+			this.remSep();
 		}
 	}
 
@@ -140,6 +197,24 @@ class TokensCollector {
 		}
 	}
 
+	remSep() {
+		if (this.tokens.length > 0) {
+			const temp = [];
+
+			for (let i = 0; i < this.tokens.length; i++) {
+				if (
+					this.tokens[i] !== '\n' ||
+					this.tokens[i] === '\n' &&
+					this.tokens[i - 1] !== '\n'
+				) temp.push(this.tokens[i]);
+			}
+
+			if (temp[temp.length - 1] === '\n') temp.pop();
+
+			this.tokens = temp;
+		}
+	}
+
 	static checkString(code, quoteType) {
 		if (code.length > 0) {
 			for (let i = 0; i < code.length; i++) {
@@ -147,6 +222,10 @@ class TokensCollector {
 			}
 			return null;
 		}
+	}
+
+	static checkSingCom(code) {
+		return code.indexOf('\n') > -1 ? code.indexOf('\n') : code.length - 1;
 	}
 
 	static repSep(array) {
@@ -173,16 +252,14 @@ class TokensAssembler {
 	}
 
 	parse() {
-		if (this.tokens.length > 0) {
-			const tokenData = {keyword: null};
-
+		console.log(this.tokens);
+		/*if (this.tokens.length > 0) {
 			for (let i = 0; i < this.tokens.length; i++) {
-				//
+				if (true);
 			}
-		}
+		}*/
 	}
 }
-
 
 
 /*
