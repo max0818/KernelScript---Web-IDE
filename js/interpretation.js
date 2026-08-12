@@ -145,20 +145,9 @@ class TokensCreator {
 		this.tokens = [];
 		this.strings = [];
 
-		this.tempSymbolsArray = [];
-		this.getSymbolsFromCode();
-	}
-
-	getSymbolsFromCode() {
-		if (this.code.length > 0) {
-			for (let i = 0; i < this.code.length; i++) {
-				if (TokensCreator.Symbols.includes(this.code[i])) {
-					this.tempSymbolsArray.push(this.code[i]);
-				}
-			}
-		}
-
 		this.getStrings();
+		this.getSymbolsFromCode();
+		this.getTokens();
 	}
 
 	getStrings() {
@@ -214,8 +203,18 @@ class TokensCreator {
 			
 			this.code = newCode;
 		}
+	}
 
-		this.getTokens();
+	getSymbolsFromCode() {
+		this.tempSymbolsArray = [];
+
+		if (this.code.length > 0) {
+			for (let i = 0; i < this.code.length; i++) {
+				if (TokensCreator.Symbols.includes(this.code[i])) {
+					this.tempSymbolsArray.push(this.code[i]);
+				}
+			}
+		}
 	}
 
 	getTokens() {
