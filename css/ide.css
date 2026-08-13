@@ -12,6 +12,7 @@ aside {
 	display: grid;
 	grid-template-columns: max-content 1fr max-content;
 	border-bottom: 2px solid var(--main-color);
+	user-select: none;
 }
 
 aside>div:nth-child(1) {
@@ -45,6 +46,10 @@ aside button:active {
 	opacity: .75;
 }
 
+aside h2 {
+	cursor: help;
+}
+
 .body {
 	height: 100%;
 	width: calc(100vw);
@@ -54,6 +59,14 @@ aside button:active {
 	background: var(--main-bg-alt);
 	display: grid;
 	grid-template-columns: max-content 1fr;
+}
+
+.body::-webkit-scrollbar {
+	background: none;
+}
+
+.body::-webkit-scrollbar-thumb {
+	background: #555;
 }
 
 #lines {
@@ -77,4 +90,69 @@ aside button:active {
 	color: var(--main-color);
 	resize: none;
 	tab-size: 4;
+}
+
+.code::selection {
+	background: #555;
+}
+
+.upload-body {
+	position: absolute;
+	top: 0;
+	left: 0;
+	height: 100vh;
+	width: 100vw;
+	background: #0004;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	animation: aniUpload .25s forwards;
+}
+
+@keyframes aniUpload {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+		backdrop-filter: blur(5px);
+	}
+}
+
+.upload-body>article {
+	height: calc(100% - var(--main-margin) * 5);
+	width: calc(100% - var(--main-margin) * 5);
+	background: #5555;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.upload-body input {
+	display: none;
+}
+
+.upload-body article>div {
+	height: calc(100% - var(--main-margin) * 4);
+	width: calc(100% - var(--main-margin) * 4);
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	text-align: center;
+	box-sizing: border-box;
+	border: var(--main-margin-half) dashed var(--main-color-alt);
+	border-radius: var(--main-margin);
+	user-select: none;
+	cursor: pointer;
+	transition: var(--main-transition);
+}
+
+.upload-body article>div:hover,
+.upload-body article>div.drag-over {
+	background: #383838;
+}
+
+.upload-body article>div:hover:active {
+	background: #333;
 }
