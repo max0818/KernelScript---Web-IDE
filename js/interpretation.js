@@ -247,18 +247,110 @@ class TokensAssembler {
 
 	init() {
 		this.parsed = [];
+		this.idx = 0;
 
 		this.parse();
 	}
 
 	parse() {
-		console.log(this.tokens);
-		/*if (this.tokens.length > 0) {
-			for (let i = 0; i < this.tokens.length; i++) {
-				if (true);
-			}
-		}*/
+		if (this.tokens.length > 0) this.checkToken();
 	}
+
+	checkToken() {
+		if (this.idx >= this.tokens.length) {
+			console.log(this.parsed);
+			return;
+		}
+
+		const token = this.tokens[this.idx];
+
+		if (
+			token === 'var' ||
+			token === 'const'
+		) this.containerInit(token);
+		else if (token === '[') this.arrayInit();
+		else if (token === '{') this.objectInit();
+
+		setTimeout(() => this.checkToken());
+	}
+
+	containerInit(token) {
+		const obj = {keyword: token};
+		this.idx++;
+		const name = this.tokens[this.idx];
+
+		obj.key = name;
+
+		if (this.tokens[this.idx + 1] === ':') {
+			this.idx += 2;
+			obj.type = this.tokens[this.idx];
+			
+			if (this.tokens[this.idx + 1] === '=') {
+				this.idx += 2;
+				if (this.tokens[this.idx] === '[') obj.value = this.arrayInit();
+				else if (this.tokens[this.idx] === '{') obj.value = this.objectInit();
+				//else if (this.tokens[this.idx] === '(') this.functionBodyInit();
+				else obj.value = this.tokens[this.idx];
+			}
+		} else if (this.tokens[this.idx + 1] === '=') {
+			this.idx += 2;
+			obj.value = this.tokens[this.idx];
+		}
+		
+		this.idx += 2;
+		this.parsed.push(obj);
+	}
+
+	arrayInit() {
+		const temp = [];
+
+		let idx = -1;
+
+		for (let i = this.idx + 1; i < this.tokens.length; i++) {
+			if (this.tokens[i] === ']') {
+				idx = i;
+				break;
+			} else if (
+				this.tokens[i] !== ',' &&
+				this.tokens[i] !== '\t' &&
+				this.tokens[i] !== '\n'
+			) temp.push(this.tokens[i]);
+		}
+
+		this.idx = idx + 2;
+		return temp;
+	}
+
+	objectInit() {
+		const temp = {};
+
+		let idx = -1;
+
+		for (let i = this.idx + 1; i < this.tokens.length; i++) {
+			if (this.tokens[i] === '}') {
+				idx = i;
+				break;
+			} else if (
+				this.tokens[i] !== ',' &&
+				this.tokens[i] !== '\t' &&
+				this.tokens[i] !== '\n'
+			) {
+				temp[this.tokens[i]] = this.tokens[i + 2];
+				i += 2;
+			}
+		}
+
+		this.idx = idx + 2;
+		return temp;
+	}
+
+	functionBodyInit() {}
+
+	functionInit() {}
+
+	whileInit() {}
+
+	classInit() {}
 }
 
 
