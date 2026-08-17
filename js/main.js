@@ -5,6 +5,8 @@ const downloadBtn = document.getElementById('downloadBtn');
 const uploadBtn = document.getElementById('uploadBtn');
 const compBtn = document.getElementById('compBtn');
 
+const version = 'v0.5';
+
 let isUploadOpened = false;
 
 document.onkeydown = e => {
@@ -32,14 +34,17 @@ aside.oncontextmenu = e => e.preventDefault();
 h2.onclick = () => alert(`
 KernelScript - Web Edition:
 
-kernelScript v0.3
+kernelScript ${version}
 KernelScript Web IDE
 
 Created by max0818
 2026
 `);
 
-runBtn.onclick = () => new TokensAssembler(code.value);
+runBtn.onclick = () => {
+	const temp = new TokensAssembler(code.value);
+	console.log(temp.parse());
+}
 
 downloadBtn.onclick = () => {
 	if (code.value.trim().length === 0) {
