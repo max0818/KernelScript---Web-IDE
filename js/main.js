@@ -41,10 +41,41 @@ Created by max0818
 2026
 `);
 
+// В main.js
 runBtn.onclick = () => {
-	const temp = new TokensAssembler(code.value);
-	console.log(temp.parse());
-}
+    try {
+        const codeValue = code.value;
+        const parser = new TokensAssembler(codeValue);
+        const ast = parser.parse();
+        
+        // Очищаем консоль браузера
+        console.clear();
+        console.log('=== КОД ===');
+        console.log(codeValue);
+        console.log('=== AST ===');
+        console.log(JSON.stringify(ast, null, 2));
+        console.log('=== ВЫПОЛНЕНИЕ ===');
+        
+        // Запускаем интерпретатор с дебагом
+        const interpreter = new KSInterpreter(ast, true); // true = дебаг включён
+        const result = interpreter.execute();
+        
+        console.log('=== РЕЗУЛЬТАТ ===');
+        console.log(result);
+    } catch (error) {
+        console.error('❌ ОШИБКА:', error.message);
+        console.trace();
+        
+        // Показываем ошибку в консоли IDE
+        const consoleEl = document.getElementById('console');
+        if (consoleEl) {
+            const line = document.createElement('div');
+            line.style.color = 'red';
+            line.textContent = `❌ ${error.message}`;
+            consoleEl.appendChild(line);
+        }
+    }
+};
 
 downloadBtn.onclick = () => {
 	if (code.value.trim().length === 0) {

@@ -4,13 +4,8 @@ class TokensCollector {
 		' ', '\n', ';', '\t', ':', '.', ',',
 		'(', ')', '[', ']', '{', '}',
 		'+', '-', '*', '/', '%',
-		// ⭐ Степень (но ** нужно обрабатывать отдельно!)
-		// '**' нельзя просто добавить, это два символа
-		// ⭐ Присвоение
 		'=', '!',
-		// ⭐ Сравнение
 		'<', '>',
-		// ⭐ Битовые
 		'&', '|'
 	];
 	static DoubleOperators = ['**', '==', '!=', '<=', '>=', '+=', '-=', '*=', '/=', '++', '--', '&&', '||', '->', '...'];
@@ -106,9 +101,6 @@ class TokensCollector {
 
 	remSingCom() {
 		if (this.code.length === 0) return;
-		
-		// Удаляем все # до конца строки, учитывая что # может быть в строке? 
-		// Но строки уже заменены на '"', так что # вне строк — это комментарий.
 		const lines = this.code.split('\n');
 		const result = [];
 		
@@ -117,9 +109,7 @@ class TokensCollector {
 			if (commentIndex === -1) {
 				result.push(line);
 			} else {
-				// Обрезаем строку до комментария, но оставляем пробелы перед ним
 				const beforeComment = line.slice(0, commentIndex);
-				// Удаляем все пробелы в конце перед комментарием
 				const trimmed = beforeComment.replace(/\s+$/, '');
 				if (trimmed.length > 0 || trimmed === '') {
 					result.push(trimmed);
@@ -138,7 +128,6 @@ class TokensCollector {
 		
 		let i = 0;
 		while (i < this.code.length) {
-			// Проверяем двойные операторы
 			let found = false;
 			for (const op of TokensCollector.DoubleOperators) {
 				if (this.code.startsWith(op, i)) {
@@ -150,7 +139,6 @@ class TokensCollector {
 			}
 			if (found) continue;
 			
-			// Проверяем одинарные операторы
 			if (TokensCollector.Symbols.includes(this.code[i])) {
 				this.tempSymbolsArray.push(this.code[i]);
 			}
@@ -252,7 +240,7 @@ class TokensCollector {
 	}
 }
 
-// ПАРСЕР by DeepSeek
+// ПАРСЕР by DeepSeek (JS-стиль)
 class TokensAssembler {
 	constructor(code) {
 		this.tokens = new TokensCollector(code).getTokensArray();
@@ -317,7 +305,7 @@ class TokensAssembler {
 		if (token === 'if') return this.parseIf();
 		if (token === 'switch') return this.parseSwitch();
 		if (token === 'while') return this.parseWhile();
-		if (token === 'for') return this.parseFor();  // ⭐ ДОБАВЛЯЕМ!
+		if (token === 'for') return this.parseFor();
 		if (token === 'return') return this.parseReturn();
 		if (token === 'break') return this.parseBreak();
 		if (token === 'print') return this.parsePrint();
@@ -349,12 +337,12 @@ class TokensAssembler {
 		const kind = this.next(); // 'var' или 'const'
 		const name = this.next();
 
-		let type = null;
+		let varType = null;  // ← тип переменной (int, float, string...)
 		let value = null;
 
 		if (this.peek() === ':') {
 			this.next();
-			type = this.next();
+			varType = this.next();  // ← читаем тип переменной
 		}
 
 		if (this.peek() === '=') {
@@ -363,10 +351,10 @@ class TokensAssembler {
 		}
 
 		return {
-			type: 'VariableDeclaration',
+			type: 'VariableDeclaration',  // ← тип УЗЛА AST
 			kind: kind,
 			name: name,
-			type: type,
+			varType: varType,  // ← тип ПЕРЕМЕННОЙ (можно назвать varType)
 			value: value
 		};
 	}
@@ -377,14 +365,12 @@ class TokensAssembler {
 		this.expect('fun');
 		const name = this.next();
 
-		// ⭐ ПАРСИМ ПАРАМЕТРЫ
 		this.expect('(');
 		
-		// ⭐ Поддержка объекта для параметров (порядок не важен)
 		let useObjectParams = false;
 		if (this.peek() === '{') {
 			useObjectParams = true;
-			this.next(); // пропускаем '{'
+			this.next();
 		}
 		
 		const params = [];
@@ -392,7 +378,6 @@ class TokensAssembler {
 
 		if (this.peek() !== ')' && this.peek() !== '}') {
 			while (true) {
-				// ⭐ REST-ПАРАМЕТР
 				if (this.peek() === '...') {
 					this.next();
 					const restName = this.next();
@@ -402,7 +387,6 @@ class TokensAssembler {
 						restType = this.next();
 					}
 					restParam = { name: restName, type: restType || 'array' };
-					// rest-параметр всегда последний
 					if (this.peek() === ',') this.next();
 					break;
 				}
@@ -411,13 +395,11 @@ class TokensAssembler {
 				let paramType = null;
 				let defaultValue = null;
 
-				// Тип параметра
 				if (this.peek() === ':') {
 					this.next();
 					paramType = this.next();
 				}
 
-				// Дефолтное значение
 				if (this.peek() === '=') {
 					this.next();
 					defaultValue = this.parseExpression();
@@ -437,28 +419,21 @@ class TokensAssembler {
 			}
 		}
 
-		// Закрываем объект, если он был открыт
 		if (useObjectParams) {
 			this.expect('}');
 		}
 		
 		this.expect(')');
 
-		// ⭐ ТИП ВОЗВРАТА
 		let returnType = null;
 		if (this.peek() === '->') {
 			this.next();
 			returnType = this.next();
-			// Проверяем валидность типа
 			const validTypes = ['any', 'bool', 'int', 'float', 'string', 'array', 'object', 'function', 'null', 'NaN', 'Infinity'];
 			if (!validTypes.includes(returnType)) {
 				throw new Error(`Неизвестный тип возврата: ${returnType}`);
 			}
 		}
-
-		// ⭐ ТЕЛО ФУНКЦИИ
-		this.expect(':');
-		if (this.peek() === '\n') this.next();
 
 		const body = this.parseBlock();
 
@@ -485,58 +460,31 @@ class TokensAssembler {
 			superClass = this.next();
 		}
 
-		this.expect(':');
-		
-		// Пропускаем перенос строки после :
-		if (this.peek() === '\n') this.next();
+		const body = this.parseBlock();
 
 		const methods = [];
 		const properties = [];
 		const staticProperties = [];
 
-		while (!this.isAtEnd() && this.peek() !== '\n' && this.peek() !== '' && this.peek() !== ' ') {
-			// Пропускаем пробелы и табуляцию
-			if (this.peek() === '\t' || this.peek() === ' ') {
-				this.next();
-				continue;
-			}
-			
-			if (this.peek() === 'static') {
-				this.next();
-				const propName = this.next();
-				this.expect(':');
-				const propType = this.next();
-				this.expect('=');
-				const propValue = this.parseExpression();
-				staticProperties.push({ name: propName, type: propType, value: propValue });
-				continue;
-			}
-
-			if (this.peek() !== 'init' && this.peek() !== 'static' && !this.isAtEnd()) {
-				const propName = this.next();
-				if (this.peek() === ':') {
-					this.next();
-					const propType = this.next();
-					if (this.peek() === '=') {
-						this.next();
-						const propValue = this.parseExpression();
-						properties.push({ name: propName, type: propType, value: propValue });
-					} else {
-						properties.push({ name: propName, type: propType, value: null });
-					}
-					continue;
-				}
-			}
-
-			if (this.peek() === 'init') {
-				methods.push(this.parseMethod('init'));
-			} else if (this.peek() === 'static') {
-				this.next();
-				const methodName = this.next();
-				methods.push(this.parseMethod(methodName, true));
-			} else {
-				const methodName = this.next();
-				methods.push(this.parseMethod(methodName));
+		for (const stmt of body.body) {
+			if (stmt.type === 'MethodDeclaration') {
+				methods.push(stmt);
+			} else if (stmt.type === 'VariableDeclaration' && stmt.kind === 'static') {
+				staticProperties.push({
+					type: 'VariableDeclaration',
+					kind: 'static',
+					name: stmt.name,
+					type: stmt.type,
+					value: stmt.value
+				});
+			} else if (stmt.type === 'VariableDeclaration') {
+				properties.push({
+					type: 'VariableDeclaration',
+					kind: 'var',
+					name: stmt.name,
+					type: stmt.type,
+					value: stmt.value
+				});
 			}
 		}
 
@@ -553,7 +501,6 @@ class TokensAssembler {
 	parseMethod(name, isStatic = false) {
 		this.expect('(');
 		
-		// ⭐ Поддержка объекта для параметров
 		let useObjectParams = false;
 		if (this.peek() === '{') {
 			useObjectParams = true;
@@ -565,7 +512,6 @@ class TokensAssembler {
 
 		if (this.peek() !== ')' && this.peek() !== '}') {
 			while (true) {
-				// ⭐ REST-ПАРАМЕТР
 				if (this.peek() === '...') {
 					this.next();
 					const restName = this.next();
@@ -613,7 +559,6 @@ class TokensAssembler {
 		
 		this.expect(')');
 
-		// ⭐ ТИП ВОЗВРАТА
 		let returnType = null;
 		if (this.peek() === '->') {
 			this.next();
@@ -623,9 +568,6 @@ class TokensAssembler {
 				throw new Error(`Неизвестный тип возврата: ${returnType}`);
 			}
 		}
-
-		this.expect(':');
-		if (this.peek() === '\n') this.next();
 
 		const body = this.parseBlock();
 
@@ -648,11 +590,7 @@ class TokensAssembler {
 		this.expect('(');
 		const condition = this.parseExpression();
 		this.expect(')');
-		this.expect(':');
 		
-		// Пропускаем перенос строки после :
-		if (this.peek() === '\n') this.next();
-
 		const thenBranch = this.parseBlock();
 		const elifBranches = [];
 		let elseBranch = null;
@@ -662,16 +600,12 @@ class TokensAssembler {
 			this.expect('(');
 			const elifCondition = this.parseExpression();
 			this.expect(')');
-			this.expect(':');
-			if (this.peek() === '\n') this.next();
 			const elifBody = this.parseBlock();
 			elifBranches.push({ condition: elifCondition, body: elifBody });
 		}
 
 		if (this.peek() === 'else') {
 			this.next();
-			this.expect(':');
-			if (this.peek() === '\n') this.next();
 			elseBranch = this.parseBlock();
 		}
 
@@ -689,17 +623,13 @@ class TokensAssembler {
 		this.expect('(');
 		const value = this.parseExpression();
 		this.expect(')');
-		this.expect(':');
 		
-		// Пропускаем перенос строки после :
-		if (this.peek() === '\n') this.next();
-
+		this.expect('{');
 		const cases = [];
 		let defaultCase = null;
 
 		while (!this.isAtEnd() && this.peek() !== '}') {
-			// Пропускаем пробелы, табуляцию и переносы
-			if (this.peek() === '\t' || this.peek() === ' ' || this.peek() === '\n') {
+			if (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
 				this.next();
 				continue;
 			}
@@ -709,14 +639,10 @@ class TokensAssembler {
 				this.expect('(');
 				const caseValue = this.parseExpression();
 				this.expect(')');
-				this.expect(':');
-				if (this.peek() === '\n') this.next();
 				const caseBody = this.parseBlock();
 				cases.push({ value: caseValue, body: caseBody });
 			} else if (this.peek() === 'default') {
 				this.next();
-				this.expect(':');
-				if (this.peek() === '\n') this.next();
 				defaultCase = this.parseBlock();
 				break;
 			} else {
@@ -724,8 +650,7 @@ class TokensAssembler {
 			}
 		}
 		
-		// Если был открыт блок с {}, закрываем его
-		if (this.peek() === '}') this.next();
+		this.expect('}');
 
 		return {
 			type: 'SwitchStatement',
@@ -740,10 +665,6 @@ class TokensAssembler {
 		this.expect('(');
 		const condition = this.parseExpression();
 		this.expect(')');
-		this.expect(':');
-		
-		// Пропускаем перенос строки после :
-		if (this.peek() === '\n') this.next();
 		
 		const body = this.parseBlock();
 
@@ -758,22 +679,16 @@ class TokensAssembler {
 		this.expect('for');
 		this.expect('(');
 		
-		// ⭐ Парсим переменную (например, num)
 		const variable = this.next();
 		
-		// ⭐ Проверяем 'in'
 		if (this.peek() !== 'in') {
 			throw new Error(`Ожидался 'in', получен '${this.peek()}'`);
 		}
-		this.next();  // Пропускаем 'in'
+		this.next();
 		
-		// ⭐ Парсим коллекцию (например, numbers)
 		const collection = this.parseExpression();
 		this.expect(')');
-		this.expect(':');
-		if (this.peek() === '\n') this.next();
 		
-		// ⭐ Парсим тело цикла
 		const body = this.parseBlock();
 		
 		return {
@@ -787,38 +702,18 @@ class TokensAssembler {
 	// ========== ПАРСИНГ БЛОКОВ ==========
 
 	parseBlock() {
+		this.expect('{');
 		const statements = [];
-
-		// Если есть '{', читаем до '}'
-		if (this.peek() === '{') {
-			this.next();
-			while (!this.isAtEnd() && this.peek() !== '}') {
-				if (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
-					this.next();
-					continue;
-				}
-				statements.push(this.parseStatement());
-			}
-			this.expect('}');
-			return { type: 'BlockStatement', body: statements };
-		}
-
-		// Python-стиль: читаем до конца строки
-		// ⭐ Убираем проверку на \n, потому что parseStatement() теперь сам пропускает пробелы
-		while (!this.isAtEnd() && this.peek() !== '\n') {
-			if (this.peek() === '\t' || this.peek() === ' ') {
+		
+		while (!this.isAtEnd() && this.peek() !== '}') {
+			if (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
 				this.next();
 				continue;
 			}
-			if (this.peek() === '' || this.peek() === undefined) break;
 			statements.push(this.parseStatement());
 		}
 		
-		// ⭐ Пропускаем перенос строки после блока
-		if (this.peek() === '\n') {
-			this.next();
-		}
-		
+		this.expect('}');
 		return { type: 'BlockStatement', body: statements };
 	}
 
@@ -826,7 +721,7 @@ class TokensAssembler {
 
 	parseReturn() {
 		this.expect('return');
-		if (this.peek() === '\n' || this.peek() === ';') {
+		if (this.peek() === ';' || this.peek() === '}') {
 			return { type: 'ReturnStatement', value: null };
 		}
 		const value = this.parseExpression();
@@ -979,34 +874,28 @@ class TokensAssembler {
 	parsePrimary() {
 		const token = this.peek();
 
-		// Число
 		if (typeof token === 'number') {
 			this.next();
 			return { type: 'NumberLiteral', value: token };
 		}
 
-		// Строка
 		if (typeof token === 'string' && (token.startsWith('"') || token.startsWith("'") || token.startsWith('`'))) {
 			this.next();
 			return { type: 'StringLiteral', value: token.slice(1, -1) };
 		}
 
-		// Массив
 		if (token === '[') {
 			return this.parseArrayLiteral();
 		}
 
-		// Объект
 		if (token === '{') {
 			return this.parseObjectLiteral();
 		}
 
-		// Идентификатор или вызов функции
 		if (typeof token === 'string' && /[a-zA-Z_]/.test(token[0])) {
 			this.next();
 			const name = token;
 
-			// new ClassName(...)
 			if (name === 'new') {
 				const className = this.next();
 				this.expect('(');
@@ -1029,12 +918,16 @@ class TokensAssembler {
 				};
 			}
 
-			// Вызов функции
+			// ⭐ Обработка вызова функции
 			if (this.peek() === '(') {
 				return this.parseCall(name);
 			}
 
-			// this
+			// ⭐ Обработка MemberExpression (например, Math.sqrt)
+			if (this.peek() === '.') {
+				return this.parseMemberExpression(name);
+			}
+
 			if (name === 'this') {
 				return { type: 'ThisExpression' };
 			}
@@ -1042,7 +935,6 @@ class TokensAssembler {
 			return { type: 'Identifier', name: name };
 		}
 
-		// Выражение в скобках
 		if (token === '(') {
 			this.next();
 			const expr = this.parseExpression();
@@ -1051,6 +943,41 @@ class TokensAssembler {
 		}
 
 		throw new Error(`Неожиданный токен: ${token}`);
+	}
+
+	parseMemberExpression(object) {
+		this.expect('.');  // Пропускаем '.'
+		const property = this.next();  // Читаем свойство (например, sqrt)
+		
+		// Проверяем, не вызов ли это метода (например, Math.sqrt(16))
+		if (this.peek() === '(') {
+			const args = [];
+			this.expect('(');
+			if (this.peek() !== ')') {
+				while (true) {
+					args.push(this.parseExpression());
+					if (this.peek() === ',') {
+						this.next();
+					} else {
+						break;
+					}
+				}
+			}
+			this.expect(')');
+			
+			return {
+				type: 'MemberCallExpression',
+				object: { type: 'Identifier', name: object },
+				property: property,
+				arguments: args
+			};
+		}
+		
+		return {
+			type: 'MemberExpression',
+			object: { type: 'Identifier', name: object },
+			property: property
+		};
 	}
 
 	parseCall(name) {
