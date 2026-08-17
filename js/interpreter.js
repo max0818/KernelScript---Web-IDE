@@ -38,7 +38,7 @@ class KSInterpreter {
         console.trace('Стек вызовов:');
     }
 
-    // ========== УПРАВЛЕНИЕ ОБЛАСТЯМИ ВИДИМОСТИ ==========
+    // ========== УПРАВЛЕНИЕ ОБЛАСТЯМИ ==========
 
     pushScope(name = 'anonymous') {
         this.scopeStack.push({ ...this.currentScope });
@@ -200,6 +200,14 @@ class KSInterpreter {
                 this.callFunction(stmt);
                 break;
 
+            case 'MemberCallExpression':
+                this.evaluateMemberCall(stmt);
+                break;
+
+            case 'MemberExpression':
+                this.evaluateMember(stmt);
+                break;
+
             default:
                 if (stmt.type === 'ExpressionStatement') {
                     this.evaluate(stmt.expression);
@@ -232,7 +240,7 @@ class KSInterpreter {
 
         this.currentScope[stmt.name] = {
             value: value,
-            type: 'any',
+            type: stmt.varType || 'any',
             kind: stmt.kind,
             const: stmt.kind === 'const'
         };
@@ -565,12 +573,13 @@ class KSInterpreter {
                 result = this.callFunction(expr);
                 break;
 
-            case 'MemberExpression': {
-                const obj = this.evaluate(expr.object);
-                result = obj ? obj[expr.property] : undefined;
-                this.log(`  ↳ Свойство: ${expr.property} = ${this.formatValue(result)}`);
+            case 'MemberCallExpression':
+                result = this.evaluateMemberCall(expr);
                 break;
-            }
+
+            case 'MemberExpression':
+                result = this.evaluateMember(expr);
+                break;
 
             case 'ThisExpression':
                 result = this.currentThis;
@@ -588,6 +597,33 @@ class KSInterpreter {
         }
 
         this.log(`  ✅ Результат: ${this.formatValue(result)}`);
+        return result;
+    }
+
+    // ========== MEMBER EXPRESSION ==========
+
+    evaluateMember(expr) {
+        const obj = this.evaluate(expr.object);
+        if (obj === null || obj === undefined) {
+            throw new Error(`Объект '${expr.object.name}' не определён`);
+        }
+        const result = obj[expr.property];
+        this.log(`  ↳ Свойство: ${expr.object.name}.${expr.property} = ${this.formatValue(result)}`);
+        return result;
+    }
+
+    evaluateMemberCall(expr) {
+        const obj = this.evaluate(expr.object);
+        if (obj === null || obj === undefined) {
+            throw new Error(`Объект '${expr.object.name}' не определён`);
+        }
+        const method = obj[expr.property];
+        if (typeof method !== 'function') {
+            throw new Error(`Метод '${expr.property}' не найден в объекте '${expr.object.name}'`);
+        }
+        const args = expr.arguments.map(arg => this.evaluate(arg));
+        const result = method.apply(obj, args);
+        this.log(`  ↳ Вызов метода: ${expr.object.name}.${expr.property}(${args.map(a => this.formatValue(a)).join(', ')}) -> ${this.formatValue(result)}`);
         return result;
     }
 
@@ -773,7 +809,7 @@ class KSInterpreter {
         }
     }
 
-    // ========== СОЗДАНИЕ ОБЪЕКТОВ (NEW) ==========
+    // ========== СОЗДАНИЕ ОБЪЕКТОВ ==========
 
     instantiateClass(expr) {
         this.log(`🏗️  Создание объекта класса: ${expr.className}`);
@@ -860,7 +896,7 @@ class KSInterpreter {
         return instance;
     }
 
-    // ========== ВСТРОЕННЫЕ ФУНКЦИИ CONSOLE ==========
+    // ========== ВСТРОЕННЫЕ ФУНКЦИИ ==========
 
     consoleFunctions = {
         print: function(expr) {

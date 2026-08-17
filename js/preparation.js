@@ -240,7 +240,7 @@ class TokensCollector {
 	}
 }
 
-// ПАРСЕР by DeepSeek (JS-стиль)
+// ПАРСЕР by max0818 x DeepSeek
 class TokensAssembler {
 	constructor(code) {
 		this.tokens = new TokensCollector(code).getTokensArray();
@@ -337,12 +337,12 @@ class TokensAssembler {
 		const kind = this.next(); // 'var' или 'const'
 		const name = this.next();
 
-		let varType = null;  // ← тип переменной (int, float, string...)
+		let varType = null;
 		let value = null;
 
 		if (this.peek() === ':') {
 			this.next();
-			varType = this.next();  // ← читаем тип переменной
+			varType = this.next();
 		}
 
 		if (this.peek() === '=') {
@@ -351,10 +351,10 @@ class TokensAssembler {
 		}
 
 		return {
-			type: 'VariableDeclaration',  // ← тип УЗЛА AST
+			type: 'VariableDeclaration',
 			kind: kind,
 			name: name,
-			varType: varType,  // ← тип ПЕРЕМЕННОЙ (можно назвать varType)
+			varType: varType,
 			value: value
 		};
 	}
@@ -474,7 +474,7 @@ class TokensAssembler {
 					type: 'VariableDeclaration',
 					kind: 'static',
 					name: stmt.name,
-					type: stmt.type,
+					varType: stmt.varType,
 					value: stmt.value
 				});
 			} else if (stmt.type === 'VariableDeclaration') {
@@ -482,7 +482,7 @@ class TokensAssembler {
 					type: 'VariableDeclaration',
 					kind: 'var',
 					name: stmt.name,
-					type: stmt.type,
+					varType: stmt.varType,
 					value: stmt.value
 				});
 			}
@@ -749,7 +749,7 @@ class TokensAssembler {
 		return { type: 'InputStatement', value: value };
 	}
 
-	// ========== ВЫРАЖЕНИЯ (с приоритетами) ==========
+	// ========== ВЫРАЖЕНИЯ ==========
 
 	parseExpression() {
 		return this.parseAssignment();
@@ -918,12 +918,11 @@ class TokensAssembler {
 				};
 			}
 
-			// ⭐ Обработка вызова функции
 			if (this.peek() === '(') {
 				return this.parseCall(name);
 			}
 
-			// ⭐ Обработка MemberExpression (например, Math.sqrt)
+			// ⭐ ИСПРАВЛЕНО: Проверяем точку и обрабатываем MemberExpression
 			if (this.peek() === '.') {
 				return this.parseMemberExpression(name);
 			}
@@ -945,9 +944,35 @@ class TokensAssembler {
 		throw new Error(`Неожиданный токен: ${token}`);
 	}
 
+	// ========== ВЫЗОВЫ ФУНКЦИЙ ==========
+
+	parseCall(name) {
+		this.expect('(');
+		const args = [];
+		if (this.peek() !== ')') {
+			while (true) {
+				args.push(this.parseExpression());
+				if (this.peek() === ',') {
+					this.next();
+				} else {
+					break;
+				}
+			}
+		}
+		this.expect(')');
+
+		return {
+			type: 'CallExpression',
+			name: name,
+			arguments: args
+		};
+	}
+
+	// ========== MEMBER EXPRESSION ==========
+
 	parseMemberExpression(object) {
-		this.expect('.');  // Пропускаем '.'
-		const property = this.next();  // Читаем свойство (например, sqrt)
+		this.expect('.');
+		const property = this.next();
 		
 		// Проверяем, не вызов ли это метода (например, Math.sqrt(16))
 		if (this.peek() === '(') {
@@ -980,27 +1005,7 @@ class TokensAssembler {
 		};
 	}
 
-	parseCall(name) {
-		this.expect('(');
-		const args = [];
-		if (this.peek() !== ')') {
-			while (true) {
-				args.push(this.parseExpression());
-				if (this.peek() === ',') {
-					this.next();
-				} else {
-					break;
-				}
-			}
-		}
-		this.expect(')');
-
-		return {
-			type: 'CallExpression',
-			name: name,
-			arguments: args
-		};
-	}
+	// ========== МАССИВЫ И ОБЪЕКТЫ ==========
 
 	parseArrayLiteral() {
 		this.expect('[');
