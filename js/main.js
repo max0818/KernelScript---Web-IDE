@@ -57,8 +57,6 @@ runBtn.onclick = () => {
         if (result !== null && result !== undefined) {
             debugConsole.print('Результат: ' + JSON.stringify(result));
         }
-        
-        debugConsole.print('✅ Программа выполнена успешно');
     } catch (error) {
         // ⭐ Выводим ошибку в DebugConsole
         debugConsole.print('❌ ' + error.message);
