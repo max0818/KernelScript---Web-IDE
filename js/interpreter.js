@@ -1,19 +1,20 @@
 // Interpreter by DeepSeek
 class KSInterpreter {
-    constructor(ast, debug = true) {
-        this.ast = ast;
-        this.variables = {};
-        this.functions = {};
-        this.classes = {};
-        this.flags = new Set();
-        this.returnValue = null;
-        this.breakFlag = false;
-        this.currentThis = null;
-        this.scopeStack = [];
-        this.currentScope = {};
-        this.debug = debug;
-        this.stepCounter = 0;
-    }
+    constructor(ast, debug = true, console = null) {
+		this.ast = ast;
+		this.variables = {};
+		this.functions = {};
+		this.classes = {};
+		this.flags = new Set();
+		this.returnValue = null;
+		this.breakFlag = false;
+		this.currentThis = null;
+		this.scopeStack = [];
+		this.currentScope = {};
+		this.debug = debug;
+		this.stepCounter = 0;
+		this.console = console;  // ← Добавляем!
+	}
 
     // ========== ДЕБАГ ==========
 
@@ -436,43 +437,69 @@ class KSInterpreter {
     // ========== PRINT ==========
 
     executePrint(stmt) {
-        const value = this.evaluate(stmt.value);
-        this.log(`🖨️  Print: ${this.formatValue(value)}`);
-        
-        if (this.flags.has('Console')) {
-            this.consolePrint(value);
-        } else {
-            console.log(value);
-        }
-    }
+		const value = this.evaluate(stmt.value);
+		this.log(`🖨️  Print: ${this.formatValue(value)}`);
+		
+		// ⭐ Проверяем флаг Console
+		if (!this.flags.has('Console')) {
+			throw new Error('Флаг Console не установлен. Добавьте "flag Console" в начало файла.');
+		}
+		
+		// ⭐ Используем DebugConsole
+		if (this.console) {
+			this.console.print(this.formatValue(value));
+		} else {
+			// Если консоль не передана — fallback
+			console.log(value);
+		}
+	}
 
     consolePrint(value) {
-        const consoleEl = document.getElementById('console');
-        if (consoleEl) {
-            const line = document.createElement('div');
-            line.textContent = this.formatValue(value);
-            consoleEl.appendChild(line);
-            consoleEl.scrollTop = consoleEl.scrollHeight;
-        } else {
-            console.log(this.formatValue(value));
-        }
-    }
+		// ⭐ Проверяем флаг Console
+		if (!this.flags.has('Console')) {
+			throw new Error('Флаг Console не установлен. Добавьте "flag Console" в начало файла.');
+		}
+		
+		// ⭐ Используем DebugConsole
+		if (this.console) {
+			this.console.print(this.formatValue(value));
+		} else {
+			console.log(this.formatValue(value));
+		}
+	}
 
     // ========== INPUT ==========
 
     executeInput(stmt) {
-        const promptText = stmt.value ? this.evaluate(stmt.value) : '';
-        this.log(`⌨️  Input: ${this.formatValue(promptText)}`);
-        
-        if (this.flags.has('Console')) {
-            return this.consoleInput(promptText);
-        }
-        return prompt(promptText) || '';
-    }
+		const promptText = stmt.value ? this.evaluate(stmt.value) : '';
+		this.log(`⌨️  Input: ${this.formatValue(promptText)}`);
+		
+		// ⭐ Проверяем флаг Console
+		if (!this.flags.has('Console')) {
+			throw new Error('Флаг Console не установлен. Добавьте "flag Console" в начало файла.');
+		}
+		
+		// ⭐ Используем DebugConsole
+		if (this.console) {
+			return this.console.input(this.formatValue(promptText));
+		}
+		
+		return prompt(promptText) || '';
+	}
 
     consoleInput(promptText) {
-        return prompt(promptText) || '';
-    }
+		// ⭐ Проверяем флаг Console
+		if (!this.flags.has('Console')) {
+			throw new Error('Флаг Console не установлен. Добавьте "flag Console" в начало файла.');
+		}
+		
+		// ⭐ Используем DebugConsole
+		if (this.console) {
+			return this.console.input(this.formatValue(promptText));
+		}
+		
+		return prompt(promptText) || '';
+	}
 
     // ========== БЛОКИ ==========
 
@@ -916,27 +943,6 @@ class KSInterpreter {
 
     // ========== ВСТРОЕННЫЕ ФУНКЦИИ ==========
 
-    consoleFunctions = {
-        print: function(expr) {
-            const values = expr.arguments.map(arg => this.evaluate(arg));
-            const output = values.join(' ');
-            this.log(`🖨️  Console.print: "${output}"`);
-            this.consolePrint(output);
-        },
-        input: function(expr) {
-            const promptText = expr.arguments.length > 0 ? this.evaluate(expr.arguments[0]) : '';
-            this.log(`⌨️  Console.input: "${promptText}"`);
-            return this.consoleInput(promptText);
-        },
-        clear: function() {
-            this.log(`🧹 Console.clear`);
-            const consoleEl = document.getElementById('console');
-            if (consoleEl) {
-                consoleEl.innerHTML = '';
-            }
-        }
-    };
-
 	mathFunctions = {
 		sqrt: function(x) { return Math.sqrt(x); },
 		random: function() { return Math.random(); },
@@ -976,38 +982,4 @@ class KSInterpreter {
         if (typeof value === 'object') return JSON.stringify(value);
         return String(value);
     }
-}
-
-// Console by max0818
-class Console {
-	constructor(element) {
-		this.element = element;
-	}
-
-	print(...value) {
-		if (value.length > 0) {
-			if (this.element.innerHTML.length > 0) this.element.innerHTML += '<br>';
-
-			for (let i = 0; i < value.length; i++) {
-				this.element.innerHTML += value[i];
-
-				if (i + 1 < value.length) this.element.innerHTML += ' ';
-			}
-		}
-	}
-
-	input(value) {
-		this.element.innerHTML += value;
-
-		let temp = prompt(value);
-		if (temp === null) temp = '';
-
-		this.element.innerHTML += '<br>' + temp;
-
-		return temp;
-	}
-
-	clear() {
-		this.element.innerHTML = '';
-	}
 }

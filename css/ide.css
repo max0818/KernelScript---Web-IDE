@@ -198,7 +198,7 @@ aside h2 {
 
 .console-panel {
 	display: grid;
-	grid-template-columns: 1fr max-content;
+	grid-template-columns: 1fr max-content max-content;
 	user-select: none;
 }
 
@@ -217,13 +217,21 @@ aside h2 {
 	background: #555;
 }
 
-.console-close button {
+.console button {
 	background: none;
 	border: none;
 	color: var(--main-color);
 	padding: .5ch 3ch;
 	cursor: pointer;
 	transition: var(--main-transition);
+}
+
+.console-copy button:hover {
+	background: #444;
+}
+
+.console-copy button:hover:active {
+	background: #555;
 }
 
 .console-close button:hover {
