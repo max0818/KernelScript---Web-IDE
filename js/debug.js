@@ -64,7 +64,7 @@ class DebugConsole extends Console {
 			};
 		};
 
-		copy.onclick = () => navigator.clipboard.writeText(this.element);
+		copy.onclick = () => navigator.clipboard.writeText(this.element.innerText);
 
 		close.onclick = () => this.close();
 	}
