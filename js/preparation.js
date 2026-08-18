@@ -1,4 +1,4 @@
-// ЛЕКСЕР by max0818 x DeepSeek
+// Lexer by max0818 x DeepSeek
 class TokensCollector {
 	static Symbols = [
 		' ', '\n', ';', '\t', ':', '.', ',',
@@ -8,7 +8,15 @@ class TokensCollector {
 		'<', '>',
 		'&', '|'
 	];
-	static DoubleOperators = ['**', '==', '!=', '<=', '>=', '+=', '-=', '*=', '/=', '++', '--', '&&', '||', '->', '...'];
+	static DoubleOperators = [
+		'**',
+		'==', '!=',
+		'<=', '>=',
+		'+=', '-=', '*=', '/=',
+		'++', '--',
+		'&&', '||',
+		'->', '...'
+	];
 	static QuotesSymbols = ['"', '\'', '`'];
 
 	constructor(code) {
@@ -240,7 +248,7 @@ class TokensCollector {
 	}
 }
 
-// ПАРСЕР by DeepSeek
+// Parser by DeepSeek
 class TokensAssembler {
 	constructor(code) {
 		this.tokens = new TokensCollector(code).getTokensArray();

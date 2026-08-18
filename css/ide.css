@@ -180,13 +180,14 @@ aside h2 {
 }
 
 .console {
-	height: 500px;
+	height: 0;
 	display: grid;
 	grid-template-rows: max-content 1fr;
 	background: #333;
 }
 
 .console.opened {
+	max-height: calc(100vh - 200px);
 	min-height: 8ch;
 }
 
@@ -212,7 +213,7 @@ aside h2 {
 	background: #444;
 }
 
-.console-resize:hover:active {
+.console-resize:active {
 	background: #555;
 }
 
@@ -241,12 +242,19 @@ aside h2 {
 }
 
 .console-value div {
-	color: #fff;
+	height: 100%;
+	color: var(--main-color-alt);
 	font-family: 'bios';
 	font-size: 12px;
+	outline: none;
 }
 
 .console-value div::selection {
-	background: #fff;
+	background: var(--main-color-alt);
 	color: #000;
+}
+
+.console-value div.cursor::after {
+	content: '_';
+	color: var(--main-color-alt);
 }

@@ -1,4 +1,4 @@
-// ИНТЕРПРЕТАТОР by DeepSeek
+// Interpreter by DeepSeek
 class KSInterpreter {
     constructor(ast, debug = true) {
         this.ast = ast;
@@ -976,4 +976,38 @@ class KSInterpreter {
         if (typeof value === 'object') return JSON.stringify(value);
         return String(value);
     }
+}
+
+// Console by max0818
+class Console {
+	constructor(element) {
+		this.element = element;
+	}
+
+	print(...value) {
+		if (value.length > 0) {
+			if (this.element.innerHTML.length > 0) this.element.innerHTML += '<br>';
+
+			for (let i = 0; i < value.length; i++) {
+				this.element.innerHTML += value[i];
+
+				if (i + 1 < value.length) this.element.innerHTML += ' ';
+			}
+		}
+	}
+
+	input(value) {
+		this.element.innerHTML += value;
+
+		let temp = prompt(value);
+		if (temp === null) temp = '';
+
+		this.element.innerHTML += '<br>' + temp;
+
+		return temp;
+	}
+
+	clear() {
+		this.element.innerHTML = '';
+	}
 }

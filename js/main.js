@@ -4,10 +4,68 @@ const runBtn = document.getElementById('runBtn');
 const downloadBtn = document.getElementById('downloadBtn');
 const uploadBtn = document.getElementById('uploadBtn');
 const compBtn = document.getElementById('compBtn');
+const debugConsoleBody = document.querySelector('.console');
 
 const version = 'v1.0';
 
 let isUploadOpened = false;
+
+// DebugConsole by max0818
+class DebugConsole extends Console {
+	constructor() {
+		const resize = debugConsoleBody.querySelector('.console-resize');
+		const close = debugConsoleBody.querySelector('button');
+		const value = debugConsoleBody.querySelector('.console-value');
+
+		super(value.querySelector('div'));
+		this.value = value;
+
+		this.height = '500px';
+
+		this.cursor();
+
+		resize.onmousedown = ed => {
+			document.onmousemove = e => {
+				const temp = window.innerHeight - e.clientY + ed.offsetY;
+				debugConsoleBody.style.height = temp + 'px';
+			};
+
+			document.onmouseup = () => {
+				this.height = debugConsoleBody.style.height;
+				document.onmousemove = null;
+				document.onmouseup = null;
+			};
+		};
+
+		close.onclick = () => this.close();
+	}
+
+	print(...value) {
+		super.print(...value);
+
+		this.value.scrollTop = this.value.scrollHeight;
+	}
+
+	cursor() {
+		setTimeout(() => {
+			this.element.classList.toggle('cursor');
+			this.cursor();
+		}, 250);
+	}
+	
+	open() {
+		debugConsoleBody.style.height = this.height;
+		debugConsoleBody.classList.add('opened');
+	}
+
+	close() {
+		debugConsoleBody.style.height = 0;
+		debugConsoleBody.classList.remove('opened');
+		this.clear();
+	}
+}
+
+const debugConsole = new DebugConsole();
 
 document.onkeydown = e => {
 	if (e.key === 'F1') {
@@ -37,12 +95,12 @@ KernelScript - Web Edition:
 kernelScript ${version}
 KernelScript Web IDE
 
-Created by max0818 and DeepSeek
+Created by max0818 x DeepSeek
 2026
 `);
 
 runBtn.onclick = () => {
-	//
+	debugConsole.open();
 
 	/*
 	try {
