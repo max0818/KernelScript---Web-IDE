@@ -180,7 +180,7 @@ aside h2 {
 }
 
 .console {
-	height: 0;
+	height: 500px;
 	display: grid;
 	grid-template-rows: max-content 1fr;
 	background: #333;
@@ -198,6 +198,7 @@ aside h2 {
 .console-panel {
 	display: grid;
 	grid-template-columns: 1fr max-content;
+	user-select: none;
 }
 
 .console-resize {
@@ -243,4 +244,9 @@ aside h2 {
 	color: #fff;
 	font-family: 'bios';
 	font-size: 12px;
+}
+
+.console-value div::selection {
+	background: #fff;
+	color: #000;
 }
