@@ -48,7 +48,7 @@ runBtn.onclick = () => {
 		const ast = parser.parse();
 		
 		// Очищаем консоль браузера
-		console.clear();
+		//console.clear();
 		console.log('=== КОД ===');
 		console.log(codeValue);
 		console.log('=== AST ===');

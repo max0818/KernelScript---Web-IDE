@@ -127,97 +127,97 @@ class KSInterpreter {
     // ========== ИСПОЛНЕНИЕ УТВЕРЖДЕНИЙ ==========
 
     executeStatement(stmt) {
-        if (!stmt) {
-            this.log(`⚠️  Пустое утверждение, пропускаем`);
-            return;
-        }
+		if (!stmt) {
+			this.log(`⚠️  Пустое утверждение, пропускаем`);
+			return;
+		}
 
-        this.log(`▶️  Выполнение: ${stmt.type}`, stmt);
+		this.log(`▶️  Выполнение: ${stmt.type}`, stmt);
 
-        switch (stmt.type) {
-            case 'FlagDeclaration':
-                this.flags.add(stmt.name);
-                this.log(`🏴 Флаг добавлен: ${stmt.name}`);
-                break;
+		switch (stmt.type) {
+			case 'FlagDeclaration':
+				this.flags.add(stmt.name);
+				this.log(`🏴 Флаг добавлен: ${stmt.name}`);
+				break;
 
-            case 'VariableDeclaration':
-                this.executeVariable(stmt);
-                break;
+			case 'VariableDeclaration':
+				this.executeVariable(stmt);
+				break;
 
-            case 'FunctionDeclaration':
-                this.executeFunction(stmt);
-                break;
+			case 'FunctionDeclaration':
+				this.executeFunction(stmt);
+				break;
 
-            case 'ClassDeclaration':
-                this.executeClass(stmt);
-                break;
+			case 'ClassDeclaration':
+				this.executeClass(stmt);
+				break;
 
-            case 'IfStatement':
-                this.executeIf(stmt);
-                break;
+			case 'IfStatement':
+				this.executeIf(stmt);
+				break;
 
-            case 'SwitchStatement':
-                this.executeSwitch(stmt);
-                break;
+			case 'SwitchStatement':
+				this.executeSwitch(stmt);
+				break;
 
-            case 'WhileStatement':
-                this.executeWhile(stmt);
-                break;
+			case 'WhileStatement':
+				this.executeWhile(stmt);
+				break;
 
-            case 'ForStatement':
-                this.executeFor(stmt);
-                break;
+			case 'ForStatement':
+				this.executeFor(stmt);
+				break;
 
-            case 'ReturnStatement':
-                this.executeReturn(stmt);
-                break;
+			case 'ReturnStatement':
+				this.executeReturn(stmt);
+				break;
 
-            case 'BreakStatement':
-                this.breakFlag = true;
-                this.log(`🛑 Break`);
-                break;
+			case 'BreakStatement':
+				this.breakFlag = true;
+				this.log(`🛑 Break`);
+				break;
 
-            case 'PrintStatement':
-                this.executePrint(stmt);
-                break;
+			case 'PrintStatement':
+				this.executePrint(stmt);
+				break;
 
-            case 'InputStatement':
-                return this.executeInput(stmt);
+			case 'InputStatement':
+				return this.executeInput(stmt);
 
-            case 'PassStatement':
-                this.log(`⏭️  Pass`);
-                break;
+			case 'PassStatement':
+				this.log(`⏭️  Pass`);
+				break;
 
-            case 'BlockStatement':
-                this.executeBlock(stmt);
-                break;
+			case 'BlockStatement':
+				this.executeBlock(stmt);
+				break;
 
-            case 'AssignmentExpression':
-                this.evaluateAssignment(stmt);
-                break;
+			case 'AssignmentExpression':
+				this.evaluateAssignment(stmt);
+				break;
 
-            case 'CallExpression':
-                this.callFunction(stmt);
-                break;
+			case 'CallExpression':
+				this.callFunction(stmt);
+				break;
 
-            case 'MemberCallExpression':
-                this.evaluateMemberCall(stmt);
-                break;
+			case 'MemberCallExpression':
+				this.evaluateMemberCall(stmt);
+				break;
 
-            case 'MemberExpression':
-                this.evaluateMember(stmt);
-                break;
+			case 'MemberExpression':  // ⭐ ДОБАВЛЯЕМ!
+				this.evaluateMember(stmt);
+				break;
 
-            default:
-                if (stmt.type === 'ExpressionStatement') {
-                    this.evaluate(stmt.expression);
-                } else {
-                    const errorMsg = `Неизвестный тип утверждения: ${stmt.type}`;
-                    this.logError(errorMsg);
-                    throw new Error(errorMsg);
-                }
-        }
-    }
+			default:
+				if (stmt.type === 'ExpressionStatement') {
+					this.evaluate(stmt.expression);
+				} else {
+					const errorMsg = `Неизвестный тип утверждения: ${stmt.type}`;
+					this.logError(errorMsg);
+					throw new Error(errorMsg);
+				}
+		}
+	}
 
     // ========== ПЕРЕМЕННЫЕ ==========
 
@@ -603,29 +603,29 @@ class KSInterpreter {
     // ========== MEMBER EXPRESSION ==========
 
     evaluateMember(expr) {
-        const obj = this.evaluate(expr.object);
-        if (obj === null || obj === undefined) {
-            throw new Error(`Объект '${expr.object.name}' не определён`);
-        }
-        const result = obj[expr.property];
-        this.log(`  ↳ Свойство: ${expr.object.name}.${expr.property} = ${this.formatValue(result)}`);
-        return result;
-    }
+		const obj = this.evaluate(expr.object);
+		if (obj === null || obj === undefined) {
+			throw new Error(`Объект '${expr.object.name}' не определён`);
+		}
+		const result = obj[expr.property];
+		this.log(`  ↳ Свойство: ${expr.object.name}.${expr.property} = ${this.formatValue(result)}`);
+		return result;
+	}
 
     evaluateMemberCall(expr) {
-        const obj = this.evaluate(expr.object);
-        if (obj === null || obj === undefined) {
-            throw new Error(`Объект '${expr.object.name}' не определён`);
-        }
-        const method = obj[expr.property];
-        if (typeof method !== 'function') {
-            throw new Error(`Метод '${expr.property}' не найден в объекте '${expr.object.name}'`);
-        }
-        const args = expr.arguments.map(arg => this.evaluate(arg));
-        const result = method.apply(obj, args);
-        this.log(`  ↳ Вызов метода: ${expr.object.name}.${expr.property}(${args.map(a => this.formatValue(a)).join(', ')}) -> ${this.formatValue(result)}`);
-        return result;
-    }
+		const obj = this.evaluate(expr.object);
+		if (obj === null || obj === undefined) {
+			throw new Error(`Объект '${expr.object.name}' не определён`);
+		}
+		const method = obj[expr.property];
+		if (typeof method !== 'function') {
+			throw new Error(`Метод '${expr.property}' не найден в объекте '${expr.object.name}'`);
+		}
+		const args = expr.arguments.map(arg => this.evaluate(arg));
+		const result = method.apply(obj, args);
+		this.log(`  ↳ Вызов метода: ${expr.object.name}.${expr.property}(${args.map(a => this.formatValue(a)).join(', ')}) -> ${this.formatValue(result)}`);
+		return result;
+	}
 
     // ========== БИНАРНЫЕ ВЫРАЖЕНИЯ ==========
 

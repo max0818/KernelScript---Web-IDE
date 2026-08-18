@@ -240,7 +240,7 @@ class TokensCollector {
 	}
 }
 
-// ПАРСЕР by max0818 x DeepSeek
+// ПАРСЕР by DeepSeek
 class TokensAssembler {
 	constructor(code) {
 		this.tokens = new TokensCollector(code).getTokensArray();
