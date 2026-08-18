@@ -1,3 +1,5 @@
+/* Главное */
+
 main {
 	position: relative;
 	height: 100vh;
@@ -6,6 +8,8 @@ main {
 	grid-template-rows: max-content 1fr;
 	overflow: hidden;
 }
+
+/* Верхняя панель */
 
 aside {
 	width: 100%;
@@ -50,23 +54,30 @@ aside h2 {
 	cursor: help;
 }
 
+/* Рабочее пространство */
+
 .body {
+	background: var(--main-bg-alt);
+	display: grid;
+	grid-template-rows: 1fr max-content;
+}
+
+.body *::-webkit-scrollbar {
+	background: none;
+}
+
+.body *::-webkit-scrollbar-thumb {
+	background: #555;
+}
+
+.code-area {
 	height: 100%;
 	width: calc(100vw);
 	overflow-x: hidden;
 	overflow-y: scroll;
 	font-family: Consolas;
-	background: var(--main-bg-alt);
 	display: grid;
 	grid-template-columns: max-content 1fr;
-}
-
-.body::-webkit-scrollbar {
-	background: none;
-}
-
-.body::-webkit-scrollbar-thumb {
-	background: #555;
 }
 
 #lines {
@@ -76,6 +87,8 @@ aside h2 {
 	text-align: right;
 	color: var(--main-color-alt);
 	border-right: 1px solid var(--main-color-alt);
+	pointer-events: none;
+	user-select: none;
 }
 
 .code {
@@ -95,6 +108,8 @@ aside h2 {
 .code::selection {
 	background: #555;
 }
+
+/* Окно загрузки ks-файла */
 
 .upload-body {
 	position: absolute;
@@ -155,4 +170,77 @@ aside h2 {
 
 .upload-body article>div:hover:active {
 	background: #333;
+}
+
+/* Консоль ввода-вывода и отладки */
+
+@font-face {
+	font-family: 'bios';
+	src: url('../fonts/IBM BIOS.ttf');
+}
+
+.console {
+	height: 0;
+	display: grid;
+	grid-template-rows: max-content 1fr;
+	background: #333;
+}
+
+.console.opened {
+	min-height: 8ch;
+}
+
+.console>div {
+	height: 100%;
+	width: 100%;
+}
+
+.console-panel {
+	display: grid;
+	grid-template-columns: 1fr max-content;
+}
+
+.console-resize {
+	height: 100%;
+	width: 100%;
+	cursor: n-resize;
+	transition: var(--main-transition);
+}
+
+.console-resize:hover {
+	background: #444;
+}
+
+.console-resize:hover:active {
+	background: #555;
+}
+
+.console-close button {
+	background: none;
+	border: none;
+	color: var(--main-color);
+	padding: .5ch 3ch;
+	cursor: pointer;
+	transition: var(--main-transition);
+}
+
+.console-close button:hover {
+	background: #f00;
+}
+
+.console-close button:hover:active {
+	background: #800;
+	color: var(--main-color-alt);
+}
+
+.console-value {
+	overflow-x: hidden;
+	overflow-y: auto;
+	background: #000;
+}
+
+.console-value div {
+	color: #fff;
+	font-family: 'bios';
+	font-size: 12px;
 }

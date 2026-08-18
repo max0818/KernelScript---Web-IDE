@@ -42,6 +42,9 @@ Created by max0818 and DeepSeek
 `);
 
 runBtn.onclick = () => {
+	//
+
+	/*
 	try {
 		const codeValue = code.value;
 		const parser = new TokensAssembler(codeValue);
@@ -75,7 +78,7 @@ runBtn.onclick = () => {
 			line.textContent = `❌ ${error.message}`;
 			consoleEl.appendChild(line);
 		}
-	}
+	}*/
 };
 
 downloadBtn.onclick = () => {
