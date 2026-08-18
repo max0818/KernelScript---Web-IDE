@@ -62,6 +62,8 @@ runBtn.onclick = () => {
 		console.log('=== РЕЗУЛЬТАТ ===');
 		console.log(result);
 	} catch (error) {
+		console.log('=== КОД ===');
+		console.log(code.value);
 		console.error('❌ ОШИБКА:', error.message);
 		console.trace();
 		

@@ -889,7 +889,14 @@ class TokensAssembler {
 		}
 
 		if (token === '{') {
-			return this.parseObjectLiteral();
+			const obj = this.parseObjectLiteral();
+
+			// ⭐ ПРОВЕРЯЕМ, ЕСТЬ ЛИ ДОСТУП К СВОЙСТВУ ПОСЛЕ ОБЪЕКТА
+			if (this.peek() === '.') {
+				return this.parseMemberExpression(obj);
+			}
+
+			return obj;
 		}
 
 		if (typeof token === 'string' && /[a-zA-Z_]/.test(token[0])) {
@@ -974,7 +981,12 @@ class TokensAssembler {
 		this.expect('.');
 		const property = this.next();
 		
-		// Проверяем, не вызов ли это метода (например, Math.sqrt(16))
+		// Создаём объект для MemberExpression
+		const obj = typeof object === 'string' 
+			? { type: 'Identifier', name: object }
+			: object;
+		
+		// Проверяем, не вызов ли это метода (Math.sqrt(16))
 		if (this.peek() === '(') {
 			const args = [];
 			this.expect('(');
@@ -992,15 +1004,25 @@ class TokensAssembler {
 			
 			return {
 				type: 'MemberCallExpression',
-				object: { type: 'Identifier', name: object },
+				object: obj,
 				property: property,
 				arguments: args
 			};
 		}
 		
+		// ⭐ ПРОВЕРЯЕМ ВЛОЖЕННЫЙ ДОСТУП (x.pop.key)
+		if (this.peek() === '.') {
+			const memberExpr = {
+				type: 'MemberExpression',
+				object: obj,
+				property: property
+			};
+			return this.parseMemberExpression(memberExpr);
+		}
+		
 		return {
 			type: 'MemberExpression',
-			object: { type: 'Identifier', name: object },
+			object: obj,
 			property: property
 		};
 	}
@@ -1010,16 +1032,33 @@ class TokensAssembler {
 	parseArrayLiteral() {
 		this.expect('[');
 		const elements = [];
+		
+		// ⭐ Пропускаем пробелы, табы и переносы
+		while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+			this.next();
+		}
+		
 		if (this.peek() !== ']') {
 			while (true) {
 				elements.push(this.parseExpression());
+				
+				// ⭐ Пропускаем пробелы, табы и переносы
+				while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+					this.next();
+				}
+				
 				if (this.peek() === ',') {
 					this.next();
+					// ⭐ Пропускаем пробелы, табы и переносы после запятой
+					while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+						this.next();
+					}
 				} else {
 					break;
 				}
 			}
 		}
+		
 		this.expect(']');
 		return { type: 'ArrayLiteral', elements: elements };
 	}
@@ -1027,19 +1066,48 @@ class TokensAssembler {
 	parseObjectLiteral() {
 		this.expect('{');
 		const properties = [];
+		
+		// ⭐ Пропускаем пробелы, табы и переносы
+		while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+			this.next();
+		}
+		
 		if (this.peek() !== '}') {
 			while (true) {
 				const key = this.next();
+				
+				// ⭐ Пропускаем пробелы, табы и переносы перед ':'
+				while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+					this.next();
+				}
+				
 				this.expect(':');
+				
+				// ⭐ Пропускаем пробелы, табы и переносы после ':'
+				while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+					this.next();
+				}
+				
 				const value = this.parseExpression();
 				properties.push({ key: key, value: value });
+				
+				// ⭐ Пропускаем пробелы, табы и переносы
+				while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+					this.next();
+				}
+				
 				if (this.peek() === ',') {
 					this.next();
+					// ⭐ Пропускаем пробелы, табы и переносы после запятой
+					while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+						this.next();
+					}
 				} else {
 					break;
 				}
 			}
 		}
+		
 		this.expect('}');
 		return { type: 'ObjectLiteral', properties: properties };
 	}

@@ -501,110 +501,115 @@ class KSInterpreter {
     // ========== ВЫЧИСЛЕНИЕ ВЫРАЖЕНИЙ ==========
 
     evaluate(expr) {
-        if (!expr) {
-            this.log(`⚠️  Пустое выражение, возвращаем null`);
-            return null;
-        }
+		if (!expr) {
+			this.log(`⚠️  Пустое выражение, возвращаем null`);
+			return null;
+		}
 
-        this.log(`🔢 Вычисление выражения: ${expr.type}`, expr);
+		this.log(`🔢 Вычисление выражения: ${expr.type}`, expr);
 
-        let result;
+		let result;
 
-        switch (expr.type) {
-            case 'NumberLiteral':
-                result = expr.value;
-                this.log(`  ↳ Число: ${result}`);
-                break;
+		switch (expr.type) {
+			case 'NumberLiteral':
+				result = expr.value;
+				this.log(`  ↳ Число: ${result}`);
+				break;
 
-            case 'StringLiteral':
-                result = expr.value;
-                this.log(`  ↳ Строка: "${result}"`);
-                break;
+			case 'StringLiteral':
+				result = expr.value;
+				this.log(`  ↳ Строка: "${result}"`);
+				break;
 
-            case 'Identifier': {
-                const varData = this.getVariable(expr.name);
-                if (varData) {
-                    result = varData.value;
-                    this.log(`  ↳ Переменная: ${expr.name} = ${this.formatValue(result)}`);
-                    break;
-                }
-                if (this.functions[expr.name]) {
-                    result = this.functions[expr.name];
-                    this.log(`  ↳ Функция: ${expr.name}`);
-                    break;
-                }
-                if (this.classes[expr.name]) {
-                    result = this.classes[expr.name];
-                    this.log(`  ↳ Класс: ${expr.name}`);
-                    break;
-                }
-				// ⭐ ПРОВЕРКА НА ВСТРОЕННЫЕ ОБЪЕКТЫ
-				if (this.flags.has('Math') && this.mathFunctions[expr.name] !== undefined) {
-					result = this.mathFunctions[expr.name];
+			case 'Identifier': {
+				const varData = this.getVariable(expr.name);
+				if (varData) {
+					result = varData.value;
+					this.log(`  ↳ Переменная: ${expr.name} = ${this.formatValue(result)}`);
 					break;
 				}
-                const errorMsg = `Переменная '${expr.name}' не определена`;
-                this.logError(errorMsg);
-                throw new Error(errorMsg);
-            }
+				if (this.functions[expr.name]) {
+					result = this.functions[expr.name];
+					this.log(`  ↳ Функция: ${expr.name}`);
+					break;
+				}
+				if (this.classes[expr.name]) {
+					result = this.classes[expr.name];
+					this.log(`  ↳ Класс: ${expr.name}`);
+					break;
+				}
+				if (this.flags.has('Math') && expr.name === 'Math') {
+					result = this.mathFunctions;
+					this.log(`  ↳ Встроенный объект: Math`);
+					break;
+				}
+				if (this.flags.has('Console') && expr.name === 'Console') {
+					result = this.consoleFunctions;
+					this.log(`  ↳ Встроенный объект: Console`);
+					break;
+				}
+				const errorMsg = `Переменная '${expr.name}' не определена`;
+				this.logError(errorMsg);
+				throw new Error(errorMsg);
+			}
 
-            case 'BinaryExpression':
-                result = this.evaluateBinary(expr);
-                break;
+			case 'BinaryExpression':
+				result = this.evaluateBinary(expr);
+				break;
 
-            case 'UnaryExpression':
-                result = this.evaluateUnary(expr);
-                break;
+			case 'UnaryExpression':
+				result = this.evaluateUnary(expr);
+				break;
 
-            case 'AssignmentExpression':
-                result = this.evaluateAssignment(expr);
-                break;
+			case 'AssignmentExpression':
+				result = this.evaluateAssignment(expr);
+				break;
 
-            case 'ArrayLiteral':
-                result = expr.elements.map(el => this.evaluate(el));
-                this.log(`  ↳ Массив: [${result.map(v => this.formatValue(v)).join(', ')}]`);
-                break;
+			case 'ArrayLiteral':
+				result = expr.elements.map(el => this.evaluate(el));
+				this.log(`  ↳ Массив: [${result.map(v => this.formatValue(v)).join(', ')}]`);
+				break;
 
-            case 'ObjectLiteral': {
-                const obj = {};
-                for (const prop of expr.properties) {
-                    obj[prop.key] = this.evaluate(prop.value);
-                }
-                result = obj;
-                this.log(`  ↳ Объект:`, obj);
-                break;
-            }
+			case 'ObjectLiteral': {
+				const obj = {};
+				for (const prop of expr.properties) {
+					obj[prop.key] = this.evaluate(prop.value);
+				}
+				result = obj;
+				this.log(`  ↳ Объект:`, obj);
+				break;
+			}
 
-            case 'CallExpression':
-                result = this.callFunction(expr);
-                break;
+			case 'CallExpression':
+				result = this.callFunction(expr);
+				break;
 
-            case 'MemberCallExpression':
-                result = this.evaluateMemberCall(expr);
-                break;
+			case 'MemberCallExpression':
+				result = this.evaluateMemberCall(expr);
+				break;
 
-            case 'MemberExpression':
-                result = this.evaluateMember(expr);
-                break;
+			case 'MemberExpression':
+				result = this.evaluateMember(expr);
+				break;
 
-            case 'ThisExpression':
-                result = this.currentThis;
-                this.log(`  ↳ this: ${this.formatValue(result)}`);
-                break;
+			case 'ThisExpression':
+				result = this.currentThis;
+				this.log(`  ↳ this: ${this.formatValue(result)}`);
+				break;
 
-            case 'NewExpression':
-                result = this.instantiateClass(expr);
-                break;
+			case 'NewExpression':
+				result = this.instantiateClass(expr);
+				break;
 
-            default:
-                const errorMsg = `Неизвестный тип выражения: ${expr.type}`;
-                this.logError(errorMsg);
-                throw new Error(errorMsg);
-        }
+			default:
+				const errorMsg = `Неизвестный тип выражения: ${expr.type}`;
+				this.logError(errorMsg);
+				throw new Error(errorMsg);
+		}
 
-        this.log(`  ✅ Результат: ${this.formatValue(result)}`);
-        return result;
-    }
+		this.log(`  ✅ Результат: ${this.formatValue(result)}`);
+		return result;
+	}
 
     // ========== MEMBER EXPRESSION ==========
 
@@ -621,13 +626,8 @@ class KSInterpreter {
     evaluateMemberCall(expr) {
 		this.log(`🔢 Вызов метода: ${expr.object.name}.${expr.property}()`);
 		
-		// Получаем объект
-		let obj = this.evaluate(expr.object);
-		
-		// Если объект — это встроенный Math, подставляем его
-		if (expr.object.name === 'Math' && this.flags.has('Math')) {
-			obj = this.mathFunctions;
-		}
+		// Получаем объект (теперь это Math, если флаг есть)
+		const obj = this.evaluate(expr.object);
 		
 		if (obj === null || obj === undefined) {
 			throw new Error(`Объект '${expr.object.name}' не определён`);
