@@ -42,8 +42,8 @@ Created by max0818 x DeepSeek
 `);
 
 runBtn.onclick = () => {
+    debugConsole.close();
     debugConsole.open();
-    debugConsole.clear();
     
     try {
         const codeValue = code.value;

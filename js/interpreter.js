@@ -1,20 +1,43 @@
 // Interpreter by DeepSeek
 class KSInterpreter {
-    constructor(ast, debug = true, console = null) {
-		this.ast = ast;
-		this.variables = {};
-		this.functions = {};
-		this.classes = {};
-		this.flags = new Set();
-		this.returnValue = null;
-		this.breakFlag = false;
-		this.currentThis = null;
-		this.scopeStack = [];
-		this.currentScope = {};
-		this.debug = debug;
-		this.stepCounter = 0;
-		this.console = console;  // ← Добавляем!
-	}
+    constructor(ast, debug = true, consoleInstance = null) {
+        this.ast = ast;
+        this.variables = {};
+        this.functions = {};
+        this.classes = {};
+        this.flags = new Set();
+        this.returnValue = null;
+        this.breakFlag = false;
+        this.currentThis = null;
+        this.scopeStack = [];
+        this.currentScope = {};
+        this.debug = debug;
+        this.stepCounter = 0;
+        this.console = consoleInstance;
+        
+        // ⭐ MathFunctions теперь создаются динамически через геттер
+        this._mathFunctions = null;
+    }
+
+    // ⭐ ГЕТТЕР ДЛЯ MATH — создаётся только при запросе
+    get mathFunctions() {
+        if (this._mathFunctions === null) {
+            this._mathFunctions = {
+                sqrt: function(x) { return Math.sqrt(x); },
+                cbrt: function(x) { return Math.cbrt(x); },
+                random: function() { return Math.random(); },
+                round: function(x) { return Math.round(x); },
+                floor: function(x) { return Math.floor(x); },
+                min: function(...args) { return Math.min(...args); },
+                max: function(...args) { return Math.max(...args); },
+                PI: Math.PI,
+                E: Math.E,
+                toInt: function(x) { return parseInt(x); },
+                toFloat: function(x) { return parseFloat(x); }
+            };
+        }
+        return this._mathFunctions;
+    }
 
     // ========== ДЕБАГ ==========
 
@@ -129,127 +152,169 @@ class KSInterpreter {
     // ========== ИСПОЛНЕНИЕ УТВЕРЖДЕНИЙ ==========
 
     executeStatement(stmt) {
-		if (!stmt) {
-			this.log(`⚠️  Пустое утверждение, пропускаем`);
-			return;
-		}
+        if (!stmt) {
+            this.log(`⚠️  Пустое утверждение, пропускаем`);
+            return;
+        }
 
-		this.log(`▶️  Выполнение: ${stmt.type}`, stmt);
+        this.log(`▶️  Выполнение: ${stmt.type}`, stmt);
 
-		switch (stmt.type) {
-			case 'FlagDeclaration':
-				this.flags.add(stmt.name);
-				this.log(`🏴 Флаг добавлен: ${stmt.name}`);
-				break;
+        switch (stmt.type) {
+            case 'FlagDeclaration':
+                this.flags.add(stmt.name);
+                this.log(`🏴 Флаг добавлен: ${stmt.name}`);
+                break;
 
-			case 'VariableDeclaration':
-				this.executeVariable(stmt);
-				break;
+            case 'VariableDeclaration':
+                this.executeVariable(stmt);
+                break;
 
-			case 'FunctionDeclaration':
-				this.executeFunction(stmt);
-				break;
+            case 'FunctionDeclaration':
+                this.executeFunction(stmt);
+                break;
 
-			case 'ClassDeclaration':
-				this.executeClass(stmt);
-				break;
+            case 'ClassDeclaration':
+                this.executeClass(stmt);
+                break;
 
-			case 'IfStatement':
-				this.executeIf(stmt);
-				break;
+            case 'IfStatement':
+                this.executeIf(stmt);
+                break;
 
-			case 'SwitchStatement':
-				this.executeSwitch(stmt);
-				break;
+            case 'SwitchStatement':
+                this.executeSwitch(stmt);
+                break;
 
-			case 'WhileStatement':
-				this.executeWhile(stmt);
-				break;
+            case 'WhileStatement':
+                this.executeWhile(stmt);
+                break;
 
-			case 'ForStatement':
-				this.executeFor(stmt);
-				break;
+            case 'ForStatement':
+                this.executeFor(stmt);
+                break;
 
-			case 'ReturnStatement':
-				this.executeReturn(stmt);
-				break;
+            case 'ReturnStatement':
+                this.executeReturn(stmt);
+                break;
 
-			case 'BreakStatement':
-				this.breakFlag = true;
-				this.log(`🛑 Break`);
-				break;
+            case 'BreakStatement':
+                this.breakFlag = true;
+                this.log(`🛑 Break`);
+                break;
 
-			case 'PrintStatement':
-				this.executePrint(stmt);
-				break;
+            case 'PrintStatement':
+                this.executePrint(stmt);
+                break;
 
-			case 'InputStatement':
-				return this.executeInput(stmt);
+            case 'InputStatement':
+                return this.executeInput(stmt);
 
-			case 'PassStatement':
-				this.log(`⏭️  Pass`);
-				break;
+            case 'PassStatement':
+                this.log(`⏭️  Pass`);
+                break;
 
-			case 'BlockStatement':
-				this.executeBlock(stmt);
-				break;
+            case 'BlockStatement':
+                this.executeBlock(stmt);
+                break;
 
-			case 'AssignmentExpression':
-				this.evaluateAssignment(stmt);
-				break;
+            case 'AssignmentExpression':
+                this.evaluateAssignment(stmt);
+                break;
 
-			case 'CallExpression':
-				this.callFunction(stmt);
-				break;
+            case 'CallExpression':
+                this.callFunction(stmt);
+                break;
 
-			case 'MemberCallExpression':
-				this.evaluateMemberCall(stmt);
-				break;
+            case 'MemberCallExpression':
+                this.evaluateMemberCall(stmt);
+                break;
 
-			case 'MemberExpression':  // ⭐ ДОБАВЛЯЕМ!
-				this.evaluateMember(stmt);
-				break;
+            case 'MemberExpression':
+                this.evaluateMember(stmt);
+                break;
 
-			default:
-				if (stmt.type === 'ExpressionStatement') {
-					this.evaluate(stmt.expression);
-				} else {
-					const errorMsg = `Неизвестный тип утверждения: ${stmt.type}`;
-					this.logError(errorMsg);
-					throw new Error(errorMsg);
-				}
-		}
-	}
+            default:
+                if (stmt.type === 'ExpressionStatement') {
+                    this.evaluate(stmt.expression);
+                } else {
+                    const errorMsg = `Неизвестный тип утверждения: ${stmt.type}`;
+                    this.logError(errorMsg);
+                    throw new Error(errorMsg);
+                }
+        }
+    }
 
     // ========== ПЕРЕМЕННЫЕ ==========
 
     executeVariable(stmt) {
-        this.log(`📦 Объявление переменной: ${stmt.kind} ${stmt.name}`);
-        
-        let value = null;
-        if (stmt.value) {
-            value = this.evaluate(stmt.value);
-            this.log(`  ↳ Значение: ${this.formatValue(value)}`);
-        } else {
-            this.log(`  ↳ Без значения (null)`);
-        }
+		this.log(`📦 Объявление переменной: ${stmt.kind} ${stmt.name}`);
+		
+		let value = null;
+		if (stmt.value) {
+			value = this.evaluate(stmt.value);
+			this.log(`  ↳ Значение: ${this.formatValue(value)}`);
+		} else {
+			this.log(`  ↳ Без значения (null)`);
+		}
 
-        if (stmt.kind === 'const' && value === null) {
-            const errorMsg = `Константа '${stmt.name}' должна иметь значение`;
-            this.logError(errorMsg);
-            throw new Error(errorMsg);
-        }
+		if (stmt.kind === 'const' && value === null) {
+			const errorMsg = `Константа '${stmt.name}' должна иметь значение`;
+			this.logError(errorMsg);
+			throw new Error(errorMsg);
+		}
 
-        this.currentScope[stmt.name] = {
-            value: value,
-            type: stmt.varType || 'any',
-            kind: stmt.kind,
-            const: stmt.kind === 'const'
-        };
-        
-        this.log(`  ✅ Переменная создана в текущей области`);
-        this.logScope();
-    }
+		// ⭐ ПРОВЕРКА: Флаг Typing — тип обязателен
+		if (this.flags.has('Typing')) {
+			if (!stmt.varType) {
+				const errorMsg = `Флаг Typing активен: необходимо указать тип для переменной '${stmt.name}'`;
+				this.logError(errorMsg);
+				throw new Error(errorMsg);
+			}
+			if (stmt.varType === 'any') {
+				const errorMsg = `Флаг Typing активен: тип 'any' запрещён. Укажите конкретный тип для '${stmt.name}'`;
+				this.logError(errorMsg);
+				throw new Error(errorMsg);
+			}
+		}
+
+		// ⭐ ПРОВЕРКА: Если тип указан — всегда проверяем
+		if (stmt.varType && stmt.varType !== 'any' && value !== null) {
+			const actualType = this.getType(value);
+			const isCompatible = actualType === stmt.varType || 
+								(actualType === 'int' && stmt.varType === 'float'); // int → float разрешён
+			if (!isCompatible) {
+				const errorMsg = `Тип '${actualType}' не соответствует объявленному '${stmt.varType}' для переменной '${stmt.name}'`;
+				this.logError(errorMsg);
+				throw new Error(errorMsg);
+			}
+		}
+
+		this.currentScope[stmt.name] = {
+			value: value,
+			type: stmt.varType || 'any',
+			kind: stmt.kind,
+			const: stmt.kind === 'const'
+		};
+		
+		this.log(`  ✅ Переменная создана в текущей области`);
+		this.logScope();
+	}
+
+    // ========== ОПРЕДЕЛЕНИЕ ТИПОВ ==========
+
+    getType(value) {
+		if (value === null) return 'null';
+		if (value === undefined) return 'undefined';
+		if (typeof value === 'boolean') return 'bool';
+		if (typeof value === 'number') {
+			return Number.isInteger(value) ? 'int' : 'float';
+		}
+		if (typeof value === 'string') return 'string';
+		if (Array.isArray(value)) return 'array';
+		if (typeof value === 'object') return 'object';
+		if (typeof value === 'function') return 'function';
+		return 'any';
+	}
 
     // ========== ФУНКЦИИ ==========
 
@@ -437,69 +502,36 @@ class KSInterpreter {
     // ========== PRINT ==========
 
     executePrint(stmt) {
-		const value = this.evaluate(stmt.value);
-		this.log(`🖨️  Print: ${this.formatValue(value)}`);
-		
-		// ⭐ Проверяем флаг Console
-		if (!this.flags.has('Console')) {
-			throw new Error('Флаг Console не установлен. Добавьте "flag Console" в начало файла.');
-		}
-		
-		// ⭐ Используем DebugConsole
-		if (this.console) {
-			this.console.print(this.formatValue(value));
-		} else {
-			// Если консоль не передана — fallback
-			console.log(value);
-		}
-	}
-
-    consolePrint(value) {
-		// ⭐ Проверяем флаг Console
-		if (!this.flags.has('Console')) {
-			throw new Error('Флаг Console не установлен. Добавьте "flag Console" в начало файла.');
-		}
-		
-		// ⭐ Используем DebugConsole
-		if (this.console) {
-			this.console.print(this.formatValue(value));
-		} else {
-			console.log(this.formatValue(value));
-		}
-	}
+        const value = this.evaluate(stmt.value);
+        this.log(`🖨️  Print: ${this.formatValue(value)}`);
+        
+        if (!this.flags.has('Console')) {
+            throw new Error('Флаг Console не установлен. Добавьте "flag Console" в начало файла.');
+        }
+        
+        if (this.console) {
+            this.console.print(value);
+        } else {
+            console.log(value);
+        }
+    }
 
     // ========== INPUT ==========
 
     executeInput(stmt) {
-		const promptText = stmt.value ? this.evaluate(stmt.value) : '';
-		this.log(`⌨️  Input: ${this.formatValue(promptText)}`);
-		
-		// ⭐ Проверяем флаг Console
-		if (!this.flags.has('Console')) {
-			throw new Error('Флаг Console не установлен. Добавьте "flag Console" в начало файла.');
-		}
-		
-		// ⭐ Используем DebugConsole
-		if (this.console) {
-			return this.console.input(this.formatValue(promptText));
-		}
-		
-		return prompt(promptText) || '';
-	}
-
-    consoleInput(promptText) {
-		// ⭐ Проверяем флаг Console
-		if (!this.flags.has('Console')) {
-			throw new Error('Флаг Console не установлен. Добавьте "flag Console" в начало файла.');
-		}
-		
-		// ⭐ Используем DebugConsole
-		if (this.console) {
-			return this.console.input(this.formatValue(promptText));
-		}
-		
-		return prompt(promptText) || '';
-	}
+        const promptText = stmt.value ? this.evaluate(stmt.value) : '';
+        this.log(`⌨️  Input: ${this.formatValue(promptText)}`);
+        
+        if (!this.flags.has('Console')) {
+            throw new Error('Флаг Console не установлен. Добавьте "flag Console" в начало файла.');
+        }
+        
+        if (this.console) {
+            return this.console.input(promptText);
+        }
+        
+        return prompt(promptText) || '';
+    }
 
     // ========== БЛОКИ ==========
 
@@ -528,149 +560,149 @@ class KSInterpreter {
     // ========== ВЫЧИСЛЕНИЕ ВЫРАЖЕНИЙ ==========
 
     evaluate(expr) {
-		if (!expr) {
-			this.log(`⚠️  Пустое выражение, возвращаем null`);
-			return null;
-		}
+        if (!expr) {
+            this.log(`⚠️  Пустое выражение, возвращаем null`);
+            return null;
+        }
 
-		this.log(`🔢 Вычисление выражения: ${expr.type}`, expr);
+        this.log(`🔢 Вычисление выражения: ${expr.type}`, expr);
 
-		let result;
+        let result;
 
-		switch (expr.type) {
-			case 'NumberLiteral':
-				result = expr.value;
-				this.log(`  ↳ Число: ${result}`);
-				break;
+        switch (expr.type) {
+            case 'NumberLiteral':
+                result = expr.value;
+                this.log(`  ↳ Число: ${result}`);
+                break;
 
-			case 'StringLiteral':
-				result = expr.value;
-				this.log(`  ↳ Строка: "${result}"`);
-				break;
+            case 'StringLiteral':
+                result = expr.value;
+                this.log(`  ↳ Строка: "${result}"`);
+                break;
 
-			case 'Identifier': {
-				const varData = this.getVariable(expr.name);
-				if (varData) {
-					result = varData.value;
-					this.log(`  ↳ Переменная: ${expr.name} = ${this.formatValue(result)}`);
-					break;
-				}
-				if (this.functions[expr.name]) {
-					result = this.functions[expr.name];
-					this.log(`  ↳ Функция: ${expr.name}`);
-					break;
-				}
-				if (this.classes[expr.name]) {
-					result = this.classes[expr.name];
-					this.log(`  ↳ Класс: ${expr.name}`);
-					break;
-				}
-				if (this.flags.has('Math') && expr.name === 'Math') {
-					result = this.mathFunctions;
-					this.log(`  ↳ Встроенный объект: Math`);
-					break;
-				}
-				if (this.flags.has('Console') && expr.name === 'Console') {
-					result = this.consoleFunctions;
-					this.log(`  ↳ Встроенный объект: Console`);
-					break;
-				}
-				const errorMsg = `Переменная '${expr.name}' не определена`;
-				this.logError(errorMsg);
-				throw new Error(errorMsg);
-			}
+            case 'Identifier': {
+                const varData = this.getVariable(expr.name);
+                if (varData) {
+                    result = varData.value;
+                    this.log(`  ↳ Переменная: ${expr.name} = ${this.formatValue(result)}`);
+                    break;
+                }
+                if (this.functions[expr.name]) {
+                    result = this.functions[expr.name];
+                    this.log(`  ↳ Функция: ${expr.name}`);
+                    break;
+                }
+                if (this.classes[expr.name]) {
+                    result = this.classes[expr.name];
+                    this.log(`  ↳ Класс: ${expr.name}`);
+                    break;
+                }
+                // ⭐ MATH — ТОЛЬКО ЕСЛИ ЕСТЬ ФЛАГ
+                if (this.flags.has('Math') && expr.name === 'Math') {
+                    result = this.mathFunctions;
+                    this.log(`  ↳ Встроенный объект: Math`);
+                    break;
+                }
+                if (this.flags.has('Console') && expr.name === 'Console') {
+                    result = this.console;
+                    this.log(`  ↳ Встроенный объект: Console`);
+                    break;
+                }
+                const errorMsg = `Переменная '${expr.name}' не определена`;
+                this.logError(errorMsg);
+                throw new Error(errorMsg);
+            }
 
-			case 'BinaryExpression':
-				result = this.evaluateBinary(expr);
-				break;
+            case 'BinaryExpression':
+                result = this.evaluateBinary(expr);
+                break;
 
-			case 'UnaryExpression':
-				result = this.evaluateUnary(expr);
-				break;
+            case 'UnaryExpression':
+                result = this.evaluateUnary(expr);
+                break;
 
-			case 'AssignmentExpression':
-				result = this.evaluateAssignment(expr);
-				break;
+            case 'AssignmentExpression':
+                result = this.evaluateAssignment(expr);
+                break;
 
-			case 'ArrayLiteral':
-				result = expr.elements.map(el => this.evaluate(el));
-				this.log(`  ↳ Массив: [${result.map(v => this.formatValue(v)).join(', ')}]`);
-				break;
+            case 'ArrayLiteral':
+                result = expr.elements.map(el => this.evaluate(el));
+                this.log(`  ↳ Массив: [${result.map(v => this.formatValue(v)).join(', ')}]`);
+                break;
 
-			case 'ObjectLiteral': {
-				const obj = {};
-				for (const prop of expr.properties) {
-					obj[prop.key] = this.evaluate(prop.value);
-				}
-				result = obj;
-				this.log(`  ↳ Объект:`, obj);
-				break;
-			}
+            case 'ObjectLiteral': {
+                const obj = {};
+                for (const prop of expr.properties) {
+                    obj[prop.key] = this.evaluate(prop.value);
+                }
+                result = obj;
+                this.log(`  ↳ Объект:`, obj);
+                break;
+            }
 
-			case 'CallExpression':
-				result = this.callFunction(expr);
-				break;
+            case 'CallExpression':
+                result = this.callFunction(expr);
+                break;
 
-			case 'MemberCallExpression':
-				result = this.evaluateMemberCall(expr);
-				break;
+            case 'MemberCallExpression':
+                result = this.evaluateMemberCall(expr);
+                break;
 
-			case 'MemberExpression':
-				result = this.evaluateMember(expr);
-				break;
+            case 'MemberExpression':
+                result = this.evaluateMember(expr);
+                break;
 
-			case 'ThisExpression':
-				result = this.currentThis;
-				this.log(`  ↳ this: ${this.formatValue(result)}`);
-				break;
+            case 'ThisExpression':
+                result = this.currentThis;
+                this.log(`  ↳ this: ${this.formatValue(result)}`);
+                break;
 
-			case 'NewExpression':
-				result = this.instantiateClass(expr);
-				break;
+            case 'NewExpression':
+                result = this.instantiateClass(expr);
+                break;
 
-			default:
-				const errorMsg = `Неизвестный тип выражения: ${expr.type}`;
-				this.logError(errorMsg);
-				throw new Error(errorMsg);
-		}
+            default:
+                const errorMsg = `Неизвестный тип выражения: ${expr.type}`;
+                this.logError(errorMsg);
+                throw new Error(errorMsg);
+        }
 
-		this.log(`  ✅ Результат: ${this.formatValue(result)}`);
-		return result;
-	}
+        this.log(`  ✅ Результат: ${this.formatValue(result)}`);
+        return result;
+    }
 
     // ========== MEMBER EXPRESSION ==========
 
     evaluateMember(expr) {
-		const obj = this.evaluate(expr.object);
-		if (obj === null || obj === undefined) {
-			throw new Error(`Объект '${expr.object.name}' не определён`);
-		}
-		const result = obj[expr.property];
-		this.log(`  ↳ Свойство: ${expr.object.name}.${expr.property} = ${this.formatValue(result)}`);
-		return result;
-	}
+        const obj = this.evaluate(expr.object);
+        if (obj === null || obj === undefined) {
+            throw new Error(`Объект '${expr.object.name}' не определён`);
+        }
+        const result = obj[expr.property];
+        this.log(`  ↳ Свойство: ${expr.object.name}.${expr.property} = ${this.formatValue(result)}`);
+        return result;
+    }
 
     evaluateMemberCall(expr) {
-		this.log(`🔢 Вызов метода: ${expr.object.name}.${expr.property}()`);
-		
-		// Получаем объект (теперь это Math, если флаг есть)
-		const obj = this.evaluate(expr.object);
-		
-		if (obj === null || obj === undefined) {
-			throw new Error(`Объект '${expr.object.name}' не определён`);
-		}
-		
-		const method = obj[expr.property];
-		if (typeof method !== 'function') {
-			throw new Error(`Метод '${expr.property}' не найден в объекте '${expr.object.name}'`);
-		}
-		
-		const args = expr.arguments.map(arg => this.evaluate(arg));
-		const result = method.apply(obj, args);
-		
-		this.log(`  ✅ Результат: ${this.formatValue(result)}`);
-		return result;
-	}
+        this.log(`🔢 Вызов метода: ${expr.object.name}.${expr.property}()`);
+        
+        const obj = this.evaluate(expr.object);
+        
+        if (obj === null || obj === undefined) {
+            throw new Error(`Объект '${expr.object.name}' не определён`);
+        }
+        
+        const method = obj[expr.property];
+        if (typeof method !== 'function') {
+            throw new Error(`Метод '${expr.property}' не найден в объекте '${expr.object.name}'`);
+        }
+        
+        const args = expr.arguments.map(arg => this.evaluate(arg));
+        const result = method.apply(obj, args);
+        
+        this.log(`  ✅ Результат: ${this.formatValue(result)}`);
+        return result;
+    }
 
     // ========== БИНАРНЫЕ ВЫРАЖЕНИЯ ==========
 
@@ -741,28 +773,46 @@ class KSInterpreter {
     // ========== ПРИСВОЕНИЕ ==========
 
     evaluateAssignment(expr) {
-        this.log(`📝 Присвоение`);
-        const value = this.evaluate(expr.right);
-        this.log(`  ↳ Значение: ${this.formatValue(value)}`);
-        
-        if (expr.left.type === 'Identifier') {
-            const name = expr.left.name;
-            const varData = this.getVariable(name);
-            
-            if (varData && varData.const) {
-                const errorMsg = `Нельзя изменить константу '${name}'`;
-                this.logError(errorMsg);
-                throw new Error(errorMsg);
-            }
-            
-            this.setVariable(name, value, varData ? varData.kind : 'var', varData ? varData.const : false);
-            return value;
-        }
-        
-        const errorMsg = `Нельзя присвоить значение этому выражению`;
-        this.logError(errorMsg);
-        throw new Error(errorMsg);
-    }
+		this.log(`📝 Присвоение`);
+		const value = this.evaluate(expr.right);
+		this.log(`  ↳ Значение: ${this.formatValue(value)}`);
+		
+		if (expr.left.type === 'Identifier') {
+			const name = expr.left.name;
+			const varData = this.getVariable(name);
+			
+			if (!varData) {
+				// Если переменной нет — создаём её (как var)
+				this.setVariable(name, value, 'var', false);
+				return value;
+			}
+			
+			if (varData.const) {
+				const errorMsg = `Нельзя изменить константу '${name}'`;
+				this.logError(errorMsg);
+				throw new Error(errorMsg);
+			}
+			
+			// ⭐ ПРОВЕРКА ТИПА ПРИ ПРИСВОЕНИИ
+			if (varData.type && varData.type !== 'any') {
+				const actualType = this.getType(value);
+				const isCompatible = actualType === varData.type || 
+									(actualType === 'int' && varData.type === 'float'); // int → float разрешён
+				if (!isCompatible) {
+					const errorMsg = `Тип '${actualType}' не соответствует объявленному '${varData.type}' для переменной '${name}'`;
+					this.logError(errorMsg);
+					throw new Error(errorMsg);
+				}
+			}
+			
+			this.setVariable(name, value, varData.kind, varData.const);
+			return value;
+		}
+		
+		const errorMsg = `Нельзя присвоить значение этому выражению`;
+		this.logError(errorMsg);
+		throw new Error(errorMsg);
+	}
 
     // ========== ВЫЗОВ ФУНКЦИЙ ==========
 
@@ -770,11 +820,22 @@ class KSInterpreter {
         this.log(`📞 Вызов функции: ${expr.name}`);
         this.log(`  ↳ Аргументы:`, expr.arguments);
 
-        if (this.flags.has('Console') && this.consoleFunctions[expr.name]) {
-            this.log(`  ↳ Встроенная функция Console.${expr.name}`);
-            const result = this.consoleFunctions[expr.name].call(this, expr);
-            this.log(`  ✅ Результат: ${this.formatValue(result)}`);
-            return result;
+        // Обрабатываем print и input
+        if (expr.name === 'print') {
+            const tempStmt = {
+                type: 'PrintStatement',
+                value: expr.arguments.length > 0 ? expr.arguments[0] : { type: 'StringLiteral', value: '' }
+            };
+            this.executePrint(tempStmt);
+            return;
+        }
+
+        if (expr.name === 'input') {
+            const tempStmt = {
+                type: 'InputStatement',
+                value: expr.arguments.length > 0 ? expr.arguments[0] : { type: 'StringLiteral', value: '' }
+            };
+            return this.executeInput(tempStmt);
         }
 
         const func = this.functions[expr.name];
@@ -940,19 +1001,6 @@ class KSInterpreter {
         this.log(`  ✅ Объект создан:`, instance);
         return instance;
     }
-
-    // ========== ВСТРОЕННЫЕ ФУНКЦИИ ==========
-
-	mathFunctions = {
-		sqrt: function(x) { return Math.sqrt(x); },
-		random: function() { return Math.random(); },
-		round: function(x) { return Math.round(x); },
-		floor: function(x) { return Math.floor(x); },
-		min: function(...args) { return Math.min(...args); },
-		max: function(...args) { return Math.max(...args); },
-		PI: Math.PI,
-		E: Math.E
-	};
 
     // ========== ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ==========
 

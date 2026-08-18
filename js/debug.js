@@ -17,12 +17,12 @@ class Console {
 	}
 
 	input(value) {
-		this.element.innerHTML += value;
+		this.element.innerHTML += '<br>' + value;
 
 		let temp = prompt(value);
 		if (temp === null) temp = '';
 
-		this.element.innerHTML += '<br>' + temp;
+		this.element.innerHTML += temp;
 
 		return temp;
 	}
