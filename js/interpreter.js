@@ -1,3 +1,4 @@
+// ИНТЕРПРЕТАТОР by DeepSeek
 class KSInterpreter {
     constructor(ast, debug = true) {
         this.ast = ast;
@@ -537,6 +538,11 @@ class KSInterpreter {
                     this.log(`  ↳ Класс: ${expr.name}`);
                     break;
                 }
+				// ⭐ ПРОВЕРКА НА ВСТРОЕННЫЕ ОБЪЕКТЫ
+				if (this.flags.has('Math') && this.mathFunctions[expr.name] !== undefined) {
+					result = this.mathFunctions[expr.name];
+					break;
+				}
                 const errorMsg = `Переменная '${expr.name}' не определена`;
                 this.logError(errorMsg);
                 throw new Error(errorMsg);
@@ -613,17 +619,29 @@ class KSInterpreter {
 	}
 
     evaluateMemberCall(expr) {
-		const obj = this.evaluate(expr.object);
+		this.log(`🔢 Вызов метода: ${expr.object.name}.${expr.property}()`);
+		
+		// Получаем объект
+		let obj = this.evaluate(expr.object);
+		
+		// Если объект — это встроенный Math, подставляем его
+		if (expr.object.name === 'Math' && this.flags.has('Math')) {
+			obj = this.mathFunctions;
+		}
+		
 		if (obj === null || obj === undefined) {
 			throw new Error(`Объект '${expr.object.name}' не определён`);
 		}
+		
 		const method = obj[expr.property];
 		if (typeof method !== 'function') {
 			throw new Error(`Метод '${expr.property}' не найден в объекте '${expr.object.name}'`);
 		}
+		
 		const args = expr.arguments.map(arg => this.evaluate(arg));
 		const result = method.apply(obj, args);
-		this.log(`  ↳ Вызов метода: ${expr.object.name}.${expr.property}(${args.map(a => this.formatValue(a)).join(', ')}) -> ${this.formatValue(result)}`);
+		
+		this.log(`  ✅ Результат: ${this.formatValue(result)}`);
 		return result;
 	}
 
@@ -918,6 +936,17 @@ class KSInterpreter {
             }
         }
     };
+
+	mathFunctions = {
+		sqrt: function(x) { return Math.sqrt(x); },
+		random: function() { return Math.random(); },
+		round: function(x) { return Math.round(x); },
+		floor: function(x) { return Math.floor(x); },
+		min: function(...args) { return Math.min(...args); },
+		max: function(...args) { return Math.max(...args); },
+		PI: Math.PI,
+		E: Math.E
+	};
 
     // ========== ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ==========
 
