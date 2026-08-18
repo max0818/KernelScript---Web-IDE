@@ -817,103 +817,147 @@ class KSInterpreter {
     // ========== ВЫЗОВ ФУНКЦИЙ ==========
 
     callFunction(expr) {
-        this.log(`📞 Вызов функции: ${expr.name}`);
-        this.log(`  ↳ Аргументы:`, expr.arguments);
+		this.log(`📞 Вызов функции: ${expr.name}`);
+		this.log(`  ↳ Аргументы:`, expr.arguments);
 
-        // Обрабатываем print и input
-        if (expr.name === 'print') {
-            const tempStmt = {
-                type: 'PrintStatement',
-                value: expr.arguments.length > 0 ? expr.arguments[0] : { type: 'StringLiteral', value: '' }
-            };
-            this.executePrint(tempStmt);
-            return;
-        }
+		if (expr.name === 'print') {
+			const tempStmt = {
+				type: 'PrintStatement',
+				value: expr.arguments.length > 0 ? expr.arguments[0] : { type: 'StringLiteral', value: '' }
+			};
+			this.executePrint(tempStmt);
+			return;
+		}
 
-        if (expr.name === 'input') {
-            const tempStmt = {
-                type: 'InputStatement',
-                value: expr.arguments.length > 0 ? expr.arguments[0] : { type: 'StringLiteral', value: '' }
-            };
-            return this.executeInput(tempStmt);
-        }
+		if (expr.name === 'input') {
+			const tempStmt = {
+				type: 'InputStatement',
+				value: expr.arguments.length > 0 ? expr.arguments[0] : { type: 'StringLiteral', value: '' }
+			};
+			return this.executeInput(tempStmt);
+		}
 
-        const func = this.functions[expr.name];
-        if (!func) {
-            const errorMsg = `Функция '${expr.name}' не определена`;
-            this.logError(errorMsg);
-            throw new Error(errorMsg);
-        }
+		const func = this.functions[expr.name];
+		if (!func) {
+			const errorMsg = `Функция '${expr.name}' не определена`;
+			this.logError(errorMsg);
+			throw new Error(errorMsg);
+		}
 
-        const args = expr.arguments.map(arg => this.evaluate(arg));
-        this.log(`  ↳ Вычисленные аргументы:`, args);
-        this.log(`  ↳ Параметры:`, func.params);
-        this.log(`  ↳ Rest-параметр:`, func.restParam);
+		const args = expr.arguments.map(arg => this.evaluate(arg));
+		this.log(`  ↳ Вычисленные аргументы:`, args);
+		this.log(`  ↳ Параметры:`, func.params);
+		this.log(`  ↳ Rest-параметр:`, func.restParam);
 
-        this.pushScope(`function ${expr.name}`);
+		// ⭐ ПРОВЕРКА ТИПОВ ПАРАМЕТРОВ
+		if (func.params && func.params.length > 0) {
+			// Проверяем, что количество аргументов соответствует (если не rest)
+			if (!func.restParam && args.length !== func.params.length) {
+				const errorMsg = `Функция '${expr.name}' ожидает ${func.params.length} аргументов, получено ${args.length}`;
+				this.logError(errorMsg);
+				throw new Error(errorMsg);
+			}
 
-        try {
-            if (func.useObjectParams) {
-                const obj = args[0] || {};
-                for (const param of func.params) {
-                    if (obj[param.name] !== undefined) {
-                        this.currentScope[param.name] = { value: obj[param.name], type: 'any', kind: 'var', const: false };
-                        this.log(`  ↳ Параметр ${param.name} = ${this.formatValue(obj[param.name])} (из объекта)`);
-                    } else if (param.default !== null) {
-                        const defaultVal = this.evaluate(param.default);
-                        this.currentScope[param.name] = { value: defaultVal, type: 'any', kind: 'var', const: false };
-                        this.log(`  ↳ Параметр ${param.name} = ${this.formatValue(defaultVal)} (дефолт)`);
-                    } else {
-                        const errorMsg = `Обязательный параметр '${param.name}' не передан`;
-                        this.logError(errorMsg);
-                        throw new Error(errorMsg);
-                    }
-                }
-            } else {
-                let paramIndex = 0;
-                for (const param of func.params) {
-                    if (paramIndex < args.length) {
-                        this.currentScope[param.name] = { value: args[paramIndex], type: 'any', kind: 'var', const: false };
-                        this.log(`  ↳ Параметр ${param.name} = ${this.formatValue(args[paramIndex])} (позиционный)`);
-                        paramIndex++;
-                    } else if (param.default !== null) {
-                        const defaultVal = this.evaluate(param.default);
-                        this.currentScope[param.name] = { value: defaultVal, type: 'any', kind: 'var', const: false };
-                        this.log(`  ↳ Параметр ${param.name} = ${this.formatValue(defaultVal)} (дефолт)`);
-                    } else {
-                        const errorMsg = `Обязательный параметр '${param.name}' не передан`;
-                        this.logError(errorMsg);
-                        throw new Error(errorMsg);
-                    }
-                }
+			// Проверяем типы для обычных параметров (не rest)
+			for (let i = 0; i < func.params.length && i < args.length; i++) {
+				const param = func.params[i];
+				const argValue = args[i];
+				
+				// Если у параметра есть тип — проверяем
+				if (param.type && param.type !== 'any') {
+					const actualType = this.getType(argValue);
+					const isCompatible = actualType === param.type || 
+										(actualType === 'int' && param.type === 'float'); // int → float разрешён
+					if (!isCompatible) {
+						const errorMsg = `Аргумент ${i + 1} для параметра '${param.name}' имеет тип '${actualType}', ожидался '${param.type}'`;
+						this.logError(errorMsg);
+						throw new Error(errorMsg);
+					}
+				}
+			}
+		}
 
-                if (func.restParam) {
-                    const restArgs = args.slice(paramIndex);
-                    this.currentScope[func.restParam.name] = {
-                        value: restArgs.length > 0 ? restArgs : [],
-                        type: 'any',
-                        kind: 'var',
-                        const: false
-                    };
-                    this.log(`  ↳ Rest-параметр ${func.restParam.name} = [${restArgs.map(v => this.formatValue(v)).join(', ')}]`);
-                }
-            }
+		// ⭐ Флаг Typing: проверяем, что все параметры имеют тип
+		if (this.flags.has('Typing')) {
+			for (const param of func.params) {
+				if (!param.type) {
+					const errorMsg = `Флаг Typing активен: параметр '${param.name}' в функции '${expr.name}' должен иметь тип`;
+					this.logError(errorMsg);
+					throw new Error(errorMsg);
+				}
+				if (param.type === 'any') {
+					const errorMsg = `Флаг Typing активен: тип 'any' запрещён для параметра '${param.name}' в функции '${expr.name}'`;
+					this.logError(errorMsg);
+					throw new Error(errorMsg);
+				}
+			}
+		}
 
-            this.log(`  ↳ Область функции:`, this.currentScope);
-            
-            this.returnValue = null;
-            this.executeBlock(func.body);
+		this.pushScope(`function ${expr.name}`);
 
-            const result = this.returnValue;
-            this.returnValue = null;
-            
-            this.log(`  ✅ Функция вернула: ${this.formatValue(result)}`);
-            return result;
+		try {
+			// ... остальной код (передача параметров, выполнение тела)
+			if (func.useObjectParams) {
+				const obj = args[0] || {};
+				for (const param of func.params) {
+					if (obj[param.name] !== undefined) {
+						this.currentScope[param.name] = { value: obj[param.name], type: 'any', kind: 'var', const: false };
+						this.log(`  ↳ Параметр ${param.name} = ${this.formatValue(obj[param.name])} (из объекта)`);
+					} else if (param.default !== null) {
+						const defaultVal = this.evaluate(param.default);
+						this.currentScope[param.name] = { value: defaultVal, type: 'any', kind: 'var', const: false };
+						this.log(`  ↳ Параметр ${param.name} = ${this.formatValue(defaultVal)} (дефолт)`);
+					} else {
+						const errorMsg = `Обязательный параметр '${param.name}' не передан`;
+						this.logError(errorMsg);
+						throw new Error(errorMsg);
+					}
+				}
+			} else {
+				let paramIndex = 0;
+				for (const param of func.params) {
+					if (paramIndex < args.length) {
+						this.currentScope[param.name] = { value: args[paramIndex], type: 'any', kind: 'var', const: false };
+						this.log(`  ↳ Параметр ${param.name} = ${this.formatValue(args[paramIndex])} (позиционный)`);
+						paramIndex++;
+					} else if (param.default !== null) {
+						const defaultVal = this.evaluate(param.default);
+						this.currentScope[param.name] = { value: defaultVal, type: 'any', kind: 'var', const: false };
+						this.log(`  ↳ Параметр ${param.name} = ${this.formatValue(defaultVal)} (дефолт)`);
+					} else {
+						const errorMsg = `Обязательный параметр '${param.name}' не передан`;
+						this.logError(errorMsg);
+						throw new Error(errorMsg);
+					}
+				}
 
-        } finally {
-            this.popScope(`function ${expr.name}`);
-        }
-    }
+				if (func.restParam) {
+					const restArgs = args.slice(paramIndex);
+					this.currentScope[func.restParam.name] = {
+						value: restArgs.length > 0 ? restArgs : [],
+						type: 'any',
+						kind: 'var',
+						const: false
+					};
+					this.log(`  ↳ Rest-параметр ${func.restParam.name} = [${restArgs.map(v => this.formatValue(v)).join(', ')}]`);
+				}
+			}
+
+			this.log(`  ↳ Область функции:`, this.currentScope);
+			
+			this.returnValue = null;
+			this.executeBlock(func.body);
+
+			const result = this.returnValue;
+			this.returnValue = null;
+			
+			this.log(`  ✅ Функция вернула: ${this.formatValue(result)}`);
+			return result;
+
+		} finally {
+			this.popScope(`function ${expr.name}`);
+		}
+	}
 
     // ========== СОЗДАНИЕ ОБЪЕКТОВ ==========
 
