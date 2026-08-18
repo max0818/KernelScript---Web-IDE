@@ -5,7 +5,7 @@ const downloadBtn = document.getElementById('downloadBtn');
 const uploadBtn = document.getElementById('uploadBtn');
 const compBtn = document.getElementById('compBtn');
 
-const version = 'v0.5';
+const version = 'v0.9';
 
 let isUploadOpened = false;
 
