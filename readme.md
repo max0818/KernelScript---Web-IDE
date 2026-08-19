@@ -1,4 +1,4 @@
 # KernelScript
 
-📖 [Документация на русском](docs/README.ru.md)  
-📖 [Documentation in English](docs/README.en.md)
+📖 [Документация на русском](docs/readme-ru.md)  
+📖 [Documentation in English](docs/readme-en.md)

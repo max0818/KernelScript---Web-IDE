@@ -22,6 +22,7 @@
 
 ## Пример кода
 
+```
 flag Console
 flag Math
 flag Typing
@@ -34,6 +35,7 @@ var radius: float = 5.0
 var area: float = circleArea(radius)
 
 print("Площадь круга: " + area)
+```
 
 ---
 
