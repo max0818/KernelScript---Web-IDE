@@ -1,4 +1,4 @@
-# Документация языка KernelScript (KS)
+# Документация языка KernelScript
 
 **Версия:** 2.0  
 **Статус:** Активная разработка
@@ -92,26 +92,37 @@ var obj: object = { name: "KS", version: 2 }
 ### if / elif / else
 
 ```ks
-if (x > 10):
+if (x > 10) {
     print("x больше 10")
-elif (x == 10):
+}
+
+elif (x == 10) {
     print("x равен 10")
-else:
+}
+
+else {
     print("x меньше 10")
+}
 ```
 
 ### switch / case / default
 
 ```ks
-switch (x):
-    case (1):
+switch (x) {
+    case (1) {
         print("Один")
         break
-    case (2):
+	}
+
+	case (2) {
         print("Два")
         break
-    default:
+	}
+
+	default {
         print("Другое")
+	}
+}
 ```
 
 ---
@@ -122,17 +133,20 @@ switch (x):
 
 ```ks
 var i = 0
-while (i < 5):
+while (i < 5) {
     print(i)
     i++
+}
 ```
 
 ### break
 
 ```ks
-while (true):
-    if (x == 0):
+while (true) {
+    if (x == 0) {
         break
+	}
+}
 ```
 
 ---
@@ -142,22 +156,25 @@ while (true):
 ### Синтаксис
 
 ```ks
-fun имя(аргументы..) -> тип:
-    код
+fun имя(аргументы) -> тип {
+    ...
     return значение
+	...
+}
 ```
 
 ### Пример
 
 ```ks
-fun add(a: int, b: int) -> int:
+fun add(a: int, b: int) -> int {
     return a + b
+}
 ```
 
 ### Особенности
 
-- `...args` — rest-параметр (любое число аргументов)
-- `-> тип` — тип возвращаемого значения
+- `...аргументы` — rest-параметр (любое число аргументов)
+- ` -> тип` — тип возвращаемого значения
 
 ---
 
@@ -166,28 +183,34 @@ fun add(a: int, b: int) -> int:
 ### Базовый класс
 
 ```ks
-class Animal:
-    var name: string
+class Animal {
+    name: string
 
-    init(name: string):
+    init(name: string) {
         this.name = name
+	}
 
-    speak():
+    speak() {
         print(this.name + " says hello")
+	}
+}
 ```
 
 ### Наследование
 
 ```ks
-class Dog extends Animal:
-    init(name: string):
+class Dog extends Animal {
+    init(name: string) {
         super(name)
+	}
+}
 ```
 
 ### Методы и поля
 
+- `init` — конструктор
 - `this` — обращение к текущему объекту
-- `super()` — вызов родительского конструктора
+- `super` — вызов родителя
 - `static` — статические методы и поля
 
 ---
@@ -195,12 +218,6 @@ class Dog extends Animal:
 ## 🚩 Флаги
 
 Указываются в начале файла.
-
-```ks
-flag Console
-flag Math
-flag Typing
-```
 
 ### Список флагов
 
@@ -222,8 +239,6 @@ flag Typing
 ## 📌 Система типов
 
 - `int → float` — разрешено (безопасное расширение)
-- `float → int` — запрещено (потеря данных)
-- Проверка типов работает всегда
 - Флаг `Typing` требует явного указания типа
 
 ---
@@ -231,17 +246,27 @@ flag Typing
 ## 🧪 Пример программы
 
 ```ks
-flag Console
-flag Math
-flag Typing
+flag Console # Добавляет print, input, clear
+flag Math # Добавляет методы и константы для арифметики
+flag Typing # Делает обязательным указание типом
 
-fun circleArea(r: float) -> float:
+fun circleArea(r: float) -> float {
     return Math.PI * r ** 2
+}
 
 var radius: float = 5.0
 var area: float = circleArea(radius)
 
 print("Площадь круга: " + area)
+
+/*
+
+Вывод в консоли:
+
+78.53981633974483
+
+*/
+
 ```
 
 ---
@@ -249,67 +274,68 @@ print("Площадь круга: " + area)
 ## 📚 Методы по флагам
 
 ### Console
-- `print(value)` — вывод
+- `print(...value)` — вывод
 - `input(text)` — ввод
 - `clear()` — очистка
 
 ### Math
 - `sqrt(x)` — квадратный корень
 - `cbrt(x)` — кубический корень
-- `random()` — число от 0 до 1
-- `round(x)` — округление
+- `random()` — случайное число от 0 до 1
+- `ceil` — округление вверх
+- `round(x)` — умное округление
 - `floor(x)` — округление вниз
-- `min(a, b, ...)` — минимум
-- `max(a, b, ...)` — максимум
+- `min(...x)` — минимум
+- `max(...x)` — максимум
 - `PI` — число π
 - `E` — число Эйлера
 - `toInt(x)` — преобразовать в `int`
 - `toFloat(x)` — преобразовать в `float`
 
-### String
-- `slice(start, end)`
-- `includes(sub)`
-- `repeat(n)`
-- `indexOf(sub)`
-- `lastIndexOf(sub)`
-- `toUpperCase()`
-- `toLowerCase()`
-- `toString()`
+### String (в разработке)
+- `slice(start, end)` — обрезать
+- `includes(sub)` — содержит ли строка подстроку?
+- `repeat(n)` — повторить строку n раз
+- `indexOf(sub, startPos)` — получить индекс подстроки с начала строки
+- `lastIndexOf(sub, startPos)` — получить индекс подстроки с конца строки
+- `toUpperCase()` — поменять регистр всех букв на верхний
+- `toLowerCase()` — поменять регистр всех букв на нижний
+- `toString(value)` — конвертировать в строку
 - `size` — длина строки
 
-### Array
-- `includes(value)`
-- `indexOf(value)`
-- `lastIndexOf(value)`
-- `push(value)`
-- `pop()`
-- `copy()`
-- `delete(index)`
-- `typeOfArray()`
-- `sort()`
-- `forEach(fn)`
+### Array (в разработке)
+- `includes(value)` — содержит ли массив значение?
+- `indexOf(value, startPos)` — получить индекс значения с начала массива
+- `lastIndexOf(value, startPos)` — получить индекс значения с конца массива
+- `push(value)` — добавить в конец массива
+- `pop()` — удалить последнее значение массива
+- `copy()` — полностью скопировать массив
+- `delete(index)` — удалить значение из массива по индексу
+- `typeOfArray()` — единый тип значений в массиве
+- `sort()` — сортировка массива
+- `forEach(func)` — прохождение по всем значениям массива
 - `size` — длина массива
 
-### Object
-- `getKeys()`
-- `getValues()`
-- `getAll()`
-- `copy()`
-- `in(key)`
-- `delete(key)`
-- `freeze()`
+### Object (в разработке)
+- `getKeys()` — получить все ключи объекта
+- `getValues()` — получить все значения объекта
+- `getAll()` — получить все поля объекта
+- `copy()` — полностью скопировать объект
+- `in(key)` — содержит ли объект ключ?
+- `delete(key)` — удаление поле по ключу из объекта
+- `freeze()` — сделать объект неизменяемым
 - `size` — количество полей
 
-### JSON
-- `stringify(obj)`
-- `parse(str)`
+### JSON (в разработке)
+- `stringify(obj)` — конвертировать объект в строку
+- `parse(str)` — конвертировать в объект из строки
 
-### Navigator
-- `Date()` — дата и время
-- `System.info()` — информация о системе
-- `Keyboard`, `Mouse`, `Gamepad`, `Audio`, `2D`, `Network`, `Bluetooth`, `NFC`, `FileSystem`
+### Navigator (в разработке)
+- `System` — метод для работы с системой и её возможностями
+- `Graphical`, — метод для работы с графикой
+- `FileSystem` — метод для работы с файловыми системами
 
-### CPU
+### CPU (в разработке)
 - `info()` — информация о процессоре
 - `thread()` — работа с потоками
 - `core()` — работа с ядрами
@@ -317,7 +343,7 @@ print("Площадь круга: " + area)
 - `call(address)` — вызов процессора
 - `asm(code)` — ассемблерная вставка
 
-### RAM
+### RAM (в разработке)
 - `disableAutoFree()` — отключить автоматическую очистку
 - `info()` — информация о памяти
 - `read(address, size)` — чтение из памяти
@@ -328,4 +354,9 @@ print("Площадь круга: " + area)
 
 ## 📜 Лицензия
 
-Проект создан **max0818 x DeepSeek**, 2026.
+Проект создан:
+
+- Автор идеи и главный разработчик - max0818
+- Программист и составитель документации - DeepSeek
+
+2026.
