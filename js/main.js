@@ -37,8 +37,7 @@ KernelScript - Web Edition:
 kernelScript ${version}
 KernelScript Web IDE
 
-Created by max0818 x DeepSeek
-2026
+© 2026, max0818 x DeepSeek
 `);
 
 runBtn.onclick = () => {
