@@ -154,7 +154,7 @@ while (true) {
 ```
 # Обычная структура
 
-fun имя(аргументы) -> тип {
+fn имя(аргументы) -> тип {
     ...
     return значение
 	...
@@ -173,7 +173,7 @@ var имя: function = (аргументы) -> тип => {
 ### Пример
 
 ```
-fun add(a: int, b: int) -> int {
+fn add(a: int, b: int) -> int {
     return a + b
 }
 ```
@@ -264,7 +264,7 @@ flag Console # Добавляет print, input, clear
 flag Math # Добавляет методы и константы для арифметики
 flag Typing # Делает обязательным указание типом
 
-fun circleArea(r: float) -> float {
+fn circleArea(r: float) -> float {
     return Math.PI * r ** 2
 }
 

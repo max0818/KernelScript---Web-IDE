@@ -29,7 +29,7 @@ flag Console # Adds print, input, clear
 flag Math # Adds math methods and constants
 flag Typing # Makes type declarations mandatory
 
-fun circleArea(r: float) -> float {
+fn circleArea(r: float) -> float {
     return Math.PI * r ** 2
 }
 

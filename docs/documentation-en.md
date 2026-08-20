@@ -154,7 +154,7 @@ while (true) {
 ```
 # Standard function
 
-fun name(args) -> type {
+fn name(args) -> type {
     ...
     return value
     ...
@@ -173,7 +173,7 @@ var name: function = (args) -> type => {
 ### Example
 
 ```
-fun add(a: int, b: int) -> int {
+fn add(a: int, b: int) -> int {
     return a + b
 }
 ```
@@ -264,7 +264,7 @@ flag Console
 flag Math
 flag Typing
 
-fun circleArea(r: float) -> float {
+fn circleArea(r: float) -> float {
     return Math.PI * r ** 2
 }
 
