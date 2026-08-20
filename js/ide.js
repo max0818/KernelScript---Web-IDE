@@ -63,7 +63,7 @@ code.onkeydown = e => {
 };
 
 if (localStorage.getItem('Temp KS Code')) {
-	code.value = localStorage.getItem('Temp KS Code');
+	code.value = localStorage.getItem('Temp KS Code') || '';
 	code.oninput();
 }
 
