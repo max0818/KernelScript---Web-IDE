@@ -12,16 +12,16 @@ KernelScript (KS) is a statically typed programming language with modular archit
 
 ## 📦 Data Types
 
-| Type | Description |
+|Type|Description|
 |-|-|
-| `any` | Automatic type inference |
-| `bool` | Boolean (`true` / `false`) |
-| `int` | Integer number |
-| `float` | Floating-point number |
-| `string` | Text string |
-| `array` | Array |
-| `object` | Object |
-| `function` | Function |
+|`any`|Automatic type inference|
+|`bool`|Boolean (`true` / `false`)|
+|`int`|Integer number|
+|`float`|Floating-point number|
+|`string`|Text string|
+|`array`|Array|
+|`object`|Object|
+|`function`|Function|
 
 ---
 
@@ -160,9 +160,10 @@ fun name(args) -> type {
     ...
 }
 
+
 # Arrow function
 
-var name = (args) -> type => {
+var name: function = (args) -> type => {
     ...
     return value
     ...
@@ -231,18 +232,18 @@ Flags are declared at the top of the file.
 
 ### Flag List
 
-| Flag | Description |
+|Flag|Description|
 |-|-|
-| `Typing` | Enforce explicit type declarations |
-| `Console` | `print`, `input`, `clear` |
-| `Math` | Mathematical functions and constants |
-| `String` | String methods |
-| `Array` | Array methods |
-| `Object` | Object methods |
-| `JSON` | `stringify`, `parse` |
-| `Navigator` | Date, system, devices |
-| `CPU` | Processor operations |
-| `RAM` | Memory operations |
+|`Typing`|Enforce explicit type declarations|
+|`Console`|`print`, `input`, `clear`|
+|`Math`|Mathematical functions and constants|
+|`String`|String methods|
+|`Array`|Array methods|
+|`Object`|Object methods|
+|`JSON`|`stringify`, `parse`|
+|`Navigator`|Date, system, devices|
+|`CPU`|Processor operations|
+|`RAM`|Memory operations|
 
 ---
 
@@ -273,9 +274,11 @@ var area: float = circleArea(radius)
 print("Circle area: " + area)
 
 /*
+
 Console output:
 
 78.53981633974483
+
 */
 ```
 

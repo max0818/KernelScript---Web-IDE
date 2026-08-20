@@ -25,9 +25,9 @@ A programming language with strong typing, modular architecture, and its own web
 ### Standard Program
 
 ```
-flag Console      # Adds print, input, clear
-flag Math         # Adds math methods and constants
-flag Typing       # Makes type declarations mandatory
+flag Console # Adds print, input, clear
+flag Math # Adds math methods and constants
+flag Typing # Makes type declarations mandatory
 
 fun circleArea(r: float) -> float {
     return Math.PI * r ** 2
@@ -71,38 +71,37 @@ Flags are placed at the top of the file.
 
 ### List of Flags
 
-| Flag | Description |
+|Flag|Description|
 |-|-|
-| `Typing` | Enforce explicit type declarations |
-| `Console` | `print`, `input`, `clear` |
-| `Math` | Mathematical functions and constants |
-| `String` | String methods |
-| `Array` | Array methods |
-| `Object` | Object methods |
-| `JSON` | `stringify`, `parse` |
-| `Navigator` | Date, system, devices |
-| `CPU` | Processor operations |
-| `RAM` | Memory operations |
+|`Typing`|Enforce explicit type declarations|
+|`Console`|`print`, `input`, `clear`|
+|`Math`|Mathematical functions and constants|
+|`String`|String methods|
+|`Array`|Array methods|
+|`Object`|Object methods|
+|`JSON`|`stringify`, `parse`|
+|`Navigator`|Date, system, devices|
+|`CPU`|Processor operations|
+|`RAM`|Memory operations|
 
 ---
 
 ## Type System
 
 - `int -> float` — allowed (safe widening)
-- `float -> int` — forbidden (data loss)
-- Type checking always active
-- `Typing` flag requires explicit type declarations
+- `Typing` flag requires explicit type annotations
+- `;` — statement separator (optional)
 
 ---
 
 ## Hotkeys
 
-| Key | Action |
+|Key|Action|
 |-|-|
-| `F1` | Run code |
-| `F2` | Download `.ks` file |
-| `F3` | Open `.ks` file |
-| `F4` | Compile (in development) |
+|`F1`|Run code|
+|`F2`|Download `.ks` file|
+|`F3`|Open `.ks` file|
+|`F4`|Compile (in development)|
 
 ---
 
