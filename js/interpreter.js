@@ -181,9 +181,9 @@ class KSInterpreter {
                 this.executeIf(stmt);
                 break;
 
-            case 'SwitchStatement':
-                this.executeSwitch(stmt);
-                break;
+            case 'MatchStatement':
+				this.executeMatch(stmt);
+				break;
 
             case 'WhileStatement':
                 this.executeWhile(stmt);
@@ -209,10 +209,6 @@ class KSInterpreter {
             case 'InputStatement':
                 return this.executeInput(stmt);
 
-            case 'PassStatement':
-                this.log(`⏭️  Pass`);
-                break;
-
             case 'BlockStatement':
                 this.executeBlock(stmt);
                 break;
@@ -232,6 +228,10 @@ class KSInterpreter {
             case 'MemberExpression':
                 this.evaluateMember(stmt);
                 break;
+
+			case 'ExpressionStatement':
+				this.evaluate(stmt.expression);
+				break;
 
             default:
                 if (stmt.type === 'ExpressionStatement') {
@@ -280,8 +280,15 @@ class KSInterpreter {
 		// ⭐ ПРОВЕРКА: Если тип указан — всегда проверяем
 		if (stmt.varType && stmt.varType !== 'any' && value !== null) {
 			const actualType = this.getType(value);
-			const isCompatible = actualType === stmt.varType || 
-								(actualType === 'int' && stmt.varType === 'float'); // int → float разрешён
+			
+			// ⭐ Запрещаем float → int
+			if (actualType === 'float' && stmt.varType === 'int') {
+				const errorMsg = `Невозможно присвоить дробное значение (${value}) целочисленной переменной '${stmt.name}'`;
+				this.logError(errorMsg);
+				throw new Error(errorMsg);
+			}
+			
+			const isCompatible = actualType === stmt.varType || (actualType === 'int' && stmt.varType === 'float'); // только int → float
 			if (!isCompatible) {
 				const errorMsg = `Тип '${actualType}' не соответствует объявленному '${stmt.varType}' для переменной '${stmt.name}'`;
 				this.logError(errorMsg);
@@ -311,8 +318,14 @@ class KSInterpreter {
 		}
 		if (typeof value === 'string') return 'string';
 		if (Array.isArray(value)) return 'array';
-		if (typeof value === 'object') return 'object';
+		
+		// ⭐ ФУНКЦИИ (обычные JS-функции и стрелочные функции KS)
 		if (typeof value === 'function') return 'function';
+		if (typeof value === 'object' && value !== null && value.params !== undefined) {
+			return 'function';
+		}
+		
+		if (typeof value === 'object') return 'object';
 		return 'any';
 	}
 
@@ -389,29 +402,29 @@ class KSInterpreter {
 
     // ========== SWITCH ==========
 
-    executeSwitch(stmt) {
-        const value = this.evaluate(stmt.value);
-        this.log(`🔀 Switch: ${this.formatValue(value)}`);
+    executeMatch(stmt) {
+		const value = this.evaluate(stmt.value);
+		this.log(`🔀 Match: ${this.formatValue(value)}`);
 
-        for (let i = 0; i < stmt.cases.length; i++) {
-            const case_ = stmt.cases[i];
-            const caseValue = this.evaluate(case_.value);
-            this.log(`  ↳ Case ${i + 1}: ${this.formatValue(caseValue)}`);
-            
-            if (this.isEqual(value, caseValue)) {
-                this.log(`  ↳ Совпадение!`);
-                this.executeBlock(case_.body);
-                return;
-            }
-        }
+		for (let i = 0; i < stmt.cases.length; i++) {
+			const case_ = stmt.cases[i];
+			const caseValue = this.evaluate(case_.value);
+			this.log(`  ↳ Case ${i + 1}: ${this.formatValue(caseValue)}`);
+			
+			if (this.isEqual(value, caseValue)) {
+				this.log(`  ↳ Совпадение!`);
+				this.executeBlock(case_.body);
+				return;
+			}
+		}
 
-        if (stmt.defaultCase) {
-            this.log(`  ↳ Default`);
-            this.executeBlock(stmt.defaultCase);
-        } else {
-            this.log(`  ↳ Нет совпадений и default`);
-        }
-    }
+		if (stmt.defaultCase) {
+			this.log(`  ↳ Default`);
+			this.executeBlock(stmt.defaultCase);
+		} else {
+			this.log(`  ↳ Нет совпадений и default`);
+		}
+	}
 
     // ========== WHILE ==========
 
@@ -661,6 +674,29 @@ class KSInterpreter {
                 result = this.instantiateClass(expr);
                 break;
 
+			case 'TernaryExpression':
+				const condition = this.evaluate(expr.condition);
+				result = this.isTruthy(condition) 
+					? this.evaluate(expr.then) 
+					: this.evaluate(expr.else);
+				this.log(`  ↳ Тернарный оператор: ${this.formatValue(condition)} ? ${this.formatValue(result)}`);
+				break;
+
+			case 'FunctionDeclaration':
+				// Сохраняем функцию как значение (для присвоения в переменную)
+				const funcObj = {
+					params: expr.params,
+					restParam: expr.restParam,
+					useObjectParams: expr.useObjectParams,
+					returnType: expr.returnType,
+					body: expr.body,
+					isArrow: expr.isArrow || false,
+					closure: { variables: { ...this.currentScope } }
+				};
+				result = funcObj;
+				this.log(`  ↳ Стрелочная функция: ${expr.params.map(p => p.name).join(', ')}`);
+				break;
+
             default:
                 const errorMsg = `Неизвестный тип выражения: ${expr.type}`;
                 this.logError(errorMsg);
@@ -835,6 +871,69 @@ class KSInterpreter {
 				value: expr.arguments.length > 0 ? expr.arguments[0] : { type: 'StringLiteral', value: '' }
 			};
 			return this.executeInput(tempStmt);
+		}
+
+		const varData = this.getVariable(expr.name);
+		if (varData && typeof varData.value === 'object' && varData.value !== null && varData.value.params) {
+			// Это стрелочная функция, сохранённая в переменной
+			const func = varData.value;
+			const args = expr.arguments.map(arg => this.evaluate(arg));
+			
+			// Проверяем типы параметров (как в обычной функции)
+			if (func.params && func.params.length > 0) {
+				for (let i = 0; i < func.params.length && i < args.length; i++) {
+					const param = func.params[i];
+					const argValue = args[i];
+					if (param.type && param.type !== 'any') {
+						const actualType = this.getType(argValue);
+						const isCompatible = actualType === param.type || 
+											(actualType === 'int' && param.type === 'float');
+						if (!isCompatible) {
+							const errorMsg = `Аргумент ${i + 1} для параметра '${param.name}' имеет тип '${actualType}', ожидался '${param.type}'`;
+							this.logError(errorMsg);
+							throw new Error(errorMsg);
+						}
+					}
+				}
+			}
+			
+			this.pushScope(`arrow function`);
+			
+			try {
+				let paramIndex = 0;
+				for (const param of func.params) {
+					if (paramIndex < args.length) {
+						this.currentScope[param.name] = { value: args[paramIndex], type: 'any', kind: 'var', const: false };
+						paramIndex++;
+					} else if (param.default !== null) {
+						const defaultVal = this.evaluate(param.default);
+						this.currentScope[param.name] = { value: defaultVal, type: 'any', kind: 'var', const: false };
+					} else {
+						const errorMsg = `Обязательный параметр '${param.name}' не передан`;
+						this.logError(errorMsg);
+						throw new Error(errorMsg);
+					}
+				}
+				
+				if (func.restParam) {
+					const restArgs = args.slice(paramIndex);
+					this.currentScope[func.restParam.name] = {
+						value: restArgs.length > 0 ? restArgs : [],
+						type: 'any',
+						kind: 'var',
+						const: false
+					};
+				}
+				
+				this.returnValue = null;
+				this.executeBlock(func.body);
+				
+				const result = this.returnValue;
+				this.returnValue = null;
+				return result;
+			} finally {
+				this.popScope(`arrow function`);
+			}
 		}
 
 		const func = this.functions[expr.name];

@@ -1,7 +1,7 @@
 // Lexer by max0818 x DeepSeek
 class TokensCollector {
 	static Symbols = [
-		' ', '\n', ';', '\t', ':', '.', ',',
+		' ', '\n', ';', '\t', ':', ',', '.',
 		'(', ')', '[', ']', '{', '}',
 		'+', '-', '*', '/', '%',
 		'=', '!',
@@ -15,7 +15,8 @@ class TokensCollector {
 		'+=', '-=', '*=', '/=',
 		'++', '--',
 		'&&', '||',
-		'->', '...'
+		'->', '...',
+		'=>'
 	];
 	static QuotesSymbols = ['"', '\'', '`'];
 
@@ -147,6 +148,7 @@ class TokensCollector {
 			}
 			if (found) continue;
 			
+			// ⭐ ТОЧКУ НЕ ПРОПУСКАЕМ!
 			if (TokensCollector.Symbols.includes(this.code[i])) {
 				this.tempSymbolsArray.push(this.code[i]);
 			}
@@ -165,13 +167,25 @@ class TokensCollector {
 
 				if (temp.length > 0) {
 					const trimmed = temp.trim();
-					const num = parseFloat(trimmed);
-					const isNumber = !isNaN(num) && trimmed !== '' && /^-?\d+\.?\d*$/.test(trimmed);
-					if (isNumber) {
-						this.tokens.push(num);
-					} else {
-						this.tokens.push(temp);
+					// ⭐ Если это число и следующий символ — точка
+					if (/^-?\d+$/.test(trimmed) && this.tempSymbolsArray[i + 1] === '.') {
+						// Смотрим, есть ли цифры после точки
+						const dotIdx = idx + trimmed.length;
+						let fractionalPart = '';
+						let j = dotIdx + 1;
+						while (j < this.code.length && /\d/.test(this.code[j])) {
+							fractionalPart += this.code[j];
+							j++;
+						}
+						if (fractionalPart.length > 0) {
+							this.tokens.push(parseFloat(trimmed + '.' + fractionalPart));
+							// Пропускаем точку и цифры
+							i += 1 + fractionalPart.length;
+							this.code = this.code.slice(j);
+							continue;
+						}
 					}
+					this.tokens.push(temp);
 				}
 				
 				if (symbol !== ' ') {
@@ -186,10 +200,9 @@ class TokensCollector {
 		const temp = this.code.slice(0, idx);
 		if (temp.length > 0) {
 			const trimmed = temp.trim();
-			const num = parseFloat(trimmed);
-			const isNumber = !isNaN(num) && trimmed !== '' && /^-?\d+\.?\d*$/.test(trimmed);
+			const isNumber = /^-?\d+(\.\d+)?$/.test(trimmed);
 			if (isNumber) {
-				this.tokens.push(num);
+				this.tokens.push(parseFloat(trimmed));
 			} else {
 				this.tokens.push(temp);
 			}
@@ -308,24 +321,28 @@ class TokensAssembler {
 
 		if (token === 'flag') return this.parseFlag();
 		if (token === 'var' || token === 'const') return this.parseVariable();
-		if (token === 'fun') return this.parseFunction();
+		if (token === 'fn') return this.parseFunction();
 		if (token === 'class') return this.parseClass();
 		if (token === 'if') return this.parseIf();
-		if (token === 'switch') return this.parseSwitch();
+		if (token === 'match') return this.parseMatch();  // ← переименовано
 		if (token === 'while') return this.parseWhile();
 		if (token === 'for') return this.parseFor();
 		if (token === 'return') return this.parseReturn();
 		if (token === 'break') return this.parseBreak();
 		if (token === 'print') return this.parsePrint();
 		if (token === 'input') return this.parseInput();
-		if (token === 'pass') {
-			this.next();
-			return { type: 'PassStatement' };
-		}
 
 		if (token === undefined || token === '') {
 			this.next();
 			return null;
+		}
+
+		// ⭐ Если это выражение (число, строка, идентификатор, вызов) — парсим как выражение
+		if (typeof token === 'number' || 
+			(typeof token === 'string' && (token.startsWith('"') || token.startsWith("'") || token.startsWith('`'))) ||
+			(typeof token === 'string' && /[a-zA-Z_]/.test(token[0]))) {
+			const expr = this.parseExpression();
+			return { type: 'ExpressionStatement', expression: expr };
 		}
 
 		return this.parseExpression();
@@ -370,7 +387,7 @@ class TokensAssembler {
 	// ========== ПАРСИНГ ФУНКЦИЙ ==========
 
 	parseFunction() {
-		this.expect('fun');
+		this.expect('fn');
 		const name = this.next();
 
 		this.expect('(');
@@ -453,6 +470,116 @@ class TokensAssembler {
 			useObjectParams: useObjectParams,
 			returnType: returnType,
 			body: body
+		};
+	}
+
+	parseArrowFunction() {
+		const startPos = this.pos;
+		
+		// ⭐ Убеждаемся, что начинаем с '('
+		if (this.peek() !== '(') {
+			this.pos = startPos;
+			return null;
+		}
+		this.next();  // потребляем '('
+		
+		const params = [];
+		
+		// Пропускаем пробелы
+		while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+			this.next();
+		}
+		
+		// Парсим параметры (даже с типами)
+		if (this.peek() !== ')') {
+			while (true) {
+				// Пропускаем пробелы
+				while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+					this.next();
+				}
+				
+				// ⭐ Имя параметра (должен быть идентификатор)
+				const paramName = this.peek();
+				if (typeof paramName !== 'string' || !/[a-zA-Z_]/.test(paramName[0])) {
+					this.pos = startPos;
+					return null;
+				}
+				this.next();  // потребляем имя
+				
+				let paramType = null;
+				
+				// ⭐ Если есть ':' — парсим тип
+				if (this.peek() === ':') {
+					this.next();  // потребляем ':'
+					const paramTypeToken = this.peek();
+					if (typeof paramTypeToken !== 'string' || !/[a-zA-Z_]/.test(paramTypeToken[0])) {
+						this.pos = startPos;
+						return null;
+					}
+					paramType = paramTypeToken;
+					this.next();  // потребляем тип
+				}
+				
+				params.push({ name: paramName, type: paramType });
+				
+				// Пропускаем пробелы
+				while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+					this.next();
+				}
+				
+				if (this.peek() === ',') {
+					this.next();
+					continue;
+				} else {
+					break;
+				}
+			}
+		}
+		
+		// ⭐ ДОЛЖНА БЫТЬ ')'
+		if (this.peek() !== ')') {
+			this.pos = startPos;
+			return null;
+		}
+		this.next();  // потребляем ')'
+		
+		// ⭐ ПРОВЕРЯЕМ '=>'
+		while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
+			this.next();
+		}
+		
+		if (this.peek() !== '=>') {
+			this.pos = startPos;
+			return null;
+		}
+		this.next();  // потребляем '=>'
+		
+		// ⭐ ПАРСИМ ТЕЛО
+		let body;
+		if (this.peek() === '{') {
+			body = this.parseBlock();
+		} else {
+			const expr = this.parseExpression();
+			body = {
+				type: 'BlockStatement',
+				body: [
+					{
+						type: 'ReturnStatement',
+						value: expr
+					}
+				]
+			};
+		}
+		
+		return {
+			type: 'FunctionDeclaration',
+			name: null,
+			params: params,
+			restParam: null,
+			useObjectParams: false,
+			returnType: null,
+			body: body,
+			isArrow: true
 		};
 	}
 
@@ -626,8 +753,8 @@ class TokensAssembler {
 		};
 	}
 
-	parseSwitch() {
-		this.expect('switch');
+	parseMatch() {
+		this.expect('match');
 		this.expect('(');
 		const value = this.parseExpression();
 		this.expect(')');
@@ -661,7 +788,7 @@ class TokensAssembler {
 		this.expect('}');
 
 		return {
-			type: 'SwitchStatement',
+			type: 'MatchStatement',
 			value: value,
 			cases: cases,
 			defaultCase: defaultCase
@@ -794,6 +921,26 @@ class TokensAssembler {
 			};
 		}
 
+		// ⭐ ТЕРНАРНЫЙ ОПЕРАТОР: condition ? then : else
+		if (this.peek() === '?') {
+			this.next();  // пропускаем '?'
+			
+			// Парсим then-ветку
+			const thenExpr = this.parseExpression();
+			
+			this.expect(':');  // пропускаем ':'
+			
+			// Парсим else-ветку
+			const elseExpr = this.parseExpression();
+			
+			return {
+				type: 'TernaryExpression',
+				condition: left,
+				then: thenExpr,
+				else: elseExpr
+			};
+		}
+
 		return left;
 	}
 
@@ -882,35 +1029,58 @@ class TokensAssembler {
 	parsePrimary() {
 		const token = this.peek();
 
+		// === ЧИСЛА ===
 		if (typeof token === 'number') {
 			this.next();
 			return { type: 'NumberLiteral', value: token };
 		}
 
+		// === СТРОКИ ===
 		if (typeof token === 'string' && (token.startsWith('"') || token.startsWith("'") || token.startsWith('`'))) {
 			this.next();
 			return { type: 'StringLiteral', value: token.slice(1, -1) };
 		}
 
+		// === МАССИВЫ ===
 		if (token === '[') {
 			return this.parseArrayLiteral();
 		}
 
+		// === ОБЪЕКТЫ ===
 		if (token === '{') {
 			const obj = this.parseObjectLiteral();
-
-			// ⭐ ПРОВЕРЯЕМ, ЕСТЬ ЛИ ДОСТУП К СВОЙСТВУ ПОСЛЕ ОБЪЕКТА
+			// Если после объекта идет точка — это MemberExpression (например, obj.prop)
 			if (this.peek() === '.') {
 				return this.parseMemberExpression(obj);
 			}
-
 			return obj;
 		}
 
+		// === СТРЕЛОЧНЫЕ ФУНКЦИИ ===
+		if (token === '(') {
+			const savedPos = this.pos;
+			
+			// ⭐ ПЫТАЕМСЯ РАСПАРСИТЬ СТРЕЛОЧНУЮ ФУНКЦИЮ
+			const arrowFunc = this.parseArrowFunction();
+			if (arrowFunc) {
+				return arrowFunc;
+			}
+			
+			this.pos = savedPos;
+			
+			// Обычное выражение в скобках
+			this.next();
+			const expr = this.parseExpression();
+			this.expect(')');
+			return expr;
+		}
+
+		// === ИДЕНТИФИКАТОРЫ, ВЫЗОВЫ ФУНКЦИЙ, MEMBER EXPRESSION ===
 		if (typeof token === 'string' && /[a-zA-Z_]/.test(token[0])) {
 			this.next();
 			const name = token;
 
+			// === new ClassName(...) ===
 			if (name === 'new') {
 				const className = this.next();
 				this.expect('(');
@@ -933,28 +1103,27 @@ class TokensAssembler {
 				};
 			}
 
+			// === Вызов функции: name() ===
 			if (this.peek() === '(') {
 				return this.parseCall(name);
 			}
 
-			// ⭐ ИСПРАВЛЕНО: Проверяем точку и обрабатываем MemberExpression
+			// === MemberExpression: name.property ===
 			if (this.peek() === '.') {
 				return this.parseMemberExpression(name);
 			}
 
+			// === this ===
 			if (name === 'this') {
 				return { type: 'ThisExpression' };
 			}
 
+			// === Обычный идентификатор ===
 			return { type: 'Identifier', name: name };
 		}
 
-		if (token === '(') {
-			this.next();
-			const expr = this.parseExpression();
-			this.expect(')');
-			return expr;
-		}
+		// === ВЫРАЖЕНИЕ В СКОБКАХ (уже обработано выше) ===
+		// fallback
 
 		throw new Error(`Неожиданный токен: ${token}`);
 	}
@@ -989,12 +1158,10 @@ class TokensAssembler {
 		this.expect('.');
 		const property = this.next();
 		
-		// Создаём объект для MemberExpression
 		const obj = typeof object === 'string' 
 			? { type: 'Identifier', name: object }
 			: object;
 		
-		// Проверяем, не вызов ли это метода (Math.sqrt(16))
 		if (this.peek() === '(') {
 			const args = [];
 			this.expect('(');
@@ -1009,7 +1176,6 @@ class TokensAssembler {
 				}
 			}
 			this.expect(')');
-			
 			return {
 				type: 'MemberCallExpression',
 				object: obj,
@@ -1018,7 +1184,7 @@ class TokensAssembler {
 			};
 		}
 		
-		// ⭐ ПРОВЕРЯЕМ ВЛОЖЕННЫЙ ДОСТУП (x.pop.key)
+		// ⭐ ВЛОЖЕННЫЙ ДОСТУП (x.y.z)
 		if (this.peek() === '.') {
 			const memberExpr = {
 				type: 'MemberExpression',
@@ -1041,7 +1207,6 @@ class TokensAssembler {
 		this.expect('[');
 		const elements = [];
 		
-		// ⭐ Пропускаем пробелы, табы и переносы
 		while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
 			this.next();
 		}
@@ -1050,14 +1215,12 @@ class TokensAssembler {
 			while (true) {
 				elements.push(this.parseExpression());
 				
-				// ⭐ Пропускаем пробелы, табы и переносы
 				while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
 					this.next();
 				}
 				
 				if (this.peek() === ',') {
 					this.next();
-					// ⭐ Пропускаем пробелы, табы и переносы после запятой
 					while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
 						this.next();
 					}
@@ -1075,7 +1238,6 @@ class TokensAssembler {
 		this.expect('{');
 		const properties = [];
 		
-		// ⭐ Пропускаем пробелы, табы и переносы
 		while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
 			this.next();
 		}
@@ -1084,14 +1246,12 @@ class TokensAssembler {
 			while (true) {
 				const key = this.next();
 				
-				// ⭐ Пропускаем пробелы, табы и переносы перед ':'
 				while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
 					this.next();
 				}
 				
 				this.expect(':');
 				
-				// ⭐ Пропускаем пробелы, табы и переносы после ':'
 				while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
 					this.next();
 				}
@@ -1099,14 +1259,12 @@ class TokensAssembler {
 				const value = this.parseExpression();
 				properties.push({ key: key, value: value });
 				
-				// ⭐ Пропускаем пробелы, табы и переносы
 				while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
 					this.next();
 				}
 				
 				if (this.peek() === ',') {
 					this.next();
-					// ⭐ Пропускаем пробелы, табы и переносы после запятой
 					while (this.peek() === '\n' || this.peek() === '\t' || this.peek() === ' ') {
 						this.next();
 					}

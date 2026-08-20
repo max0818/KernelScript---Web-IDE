@@ -247,6 +247,7 @@ aside h2 {
 	overflow-x: hidden;
 	overflow-y: auto;
 	background: #000;
+	padding: 2px;
 }
 
 .console-value div {
