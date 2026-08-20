@@ -58,8 +58,9 @@ aside h2 {
 
 .body {
 	background: var(--main-bg-alt);
-	display: grid;
-	grid-template-rows: 1fr max-content;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
 }
 
 .body *::-webkit-scrollbar {
@@ -71,17 +72,18 @@ aside h2 {
 }
 
 .code-area {
-	height: 100%;
-	width: calc(100vw);
+	flex: 1 1 0;
 	overflow-x: hidden;
 	overflow-y: scroll;
 	font-family: Consolas;
 	display: grid;
 	grid-template-columns: max-content 1fr;
+
+	--height: calc(100% - var(--main-margin));
 }
 
 #lines {
-	height: 100%;
+	height: var(--height);
 	min-width: 3ch;
 	padding: var(--main-margin-half);
 	text-align: right;
@@ -92,7 +94,7 @@ aside h2 {
 }
 
 .code {
-	height: 100%;
+	height: var(--height);
 	overflow: hidden;
 	padding: var(--main-margin-half);
 	outline: none;
@@ -106,7 +108,8 @@ aside h2 {
 }
 
 .code::selection {
-	background: #555;
+	background: var(--main-color-alt);
+	color: var(--main-bg-alt);
 }
 
 /* Окно загрузки ks-файла */
@@ -180,6 +183,7 @@ aside h2 {
 }
 
 .console {
+	flex: 0 0 auto;
 	height: 0;
 	display: grid;
 	grid-template-rows: max-content 1fr;
@@ -187,7 +191,7 @@ aside h2 {
 }
 
 .console.opened {
-	max-height: calc(100vh - 200px);
+	max-height: calc(100% - 8ch);
 	min-height: 8ch;
 }
 
