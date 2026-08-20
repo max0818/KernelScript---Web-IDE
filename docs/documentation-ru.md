@@ -37,7 +37,7 @@ KernelScript (KS) — язык программирования со строг�
 
 ### Синтаксис
 
-```ks
+```
 var имя
 var имя: тип
 var имя = значение
@@ -49,7 +49,7 @@ const имя: тип = значение
 
 ### Примеры
 
-```ks
+```
 var x: int = 10
 const PI: float = 3.14
 var name = "KernelScript"
@@ -59,7 +59,7 @@ var name = "KernelScript"
 
 ## 📚 Массивы и объекты
 
-```ks
+```
 var arr: array = [1, 2, 3]
 var obj: object = { name: "KS", license: "MIT" }
 ```
@@ -89,7 +89,7 @@ var obj: object = { name: "KS", license: "MIT" }
 
 ### if / elif / else
 
-```ks
+```
 if (x > 10) {
     print("x больше 10")
 }
@@ -105,7 +105,7 @@ else {
 
 ### match / case
 
-```ks
+```
 match (x) {
 	case (1) {
 		print("Один")
@@ -127,7 +127,7 @@ match (x) {
 
 ### while
 
-```ks
+```
 var i = 0
 while (i < 5) {
     print(i)
@@ -137,7 +137,7 @@ while (i < 5) {
 
 ### break
 
-```ks
+```
 while (true) {
     if (x == 0) {
         break
@@ -151,7 +151,7 @@ while (true) {
 
 ### Синтаксис
 
-```ks
+```
 # Обычная структура
 
 fun имя(аргументы) -> тип {
@@ -171,7 +171,7 @@ var имя = (аргументы) -> тип => {
 
 ### Пример
 
-```ks
+```
 fun add(a: int, b: int) -> int {
     return a + b
 }
@@ -188,7 +188,7 @@ fun add(a: int, b: int) -> int {
 
 ### Базовый класс
 
-```ks
+```
 class Animal {
 	static private secret: int = 1234
 	static sayEnd: string = " says hello"
@@ -207,7 +207,7 @@ class Animal {
 
 ### Наследование
 
-```ks
+```
 class Dog extends Animal {
     init(name: string) {
         super(name)
@@ -254,9 +254,11 @@ class Dog extends Animal {
 
 ---
 
-## 🧪 Пример программы
+## 🧪 Примеры программы
 
-```ks
+### Обычная программа
+
+```
 flag Console # Добавляет print, input, clear
 flag Math # Добавляет методы и константы для арифметики
 flag Typing # Делает обязательным указание типом
@@ -280,18 +282,11 @@ print("Площадь круга: " + area)
 
 ```
 
-```ks
-# Однострочная программа
+### Однострочная программа
+
+```
 
 flag Console; while (true) { print('Ваше значение: ' + input('Введите значение: ')) }
-
-/*
-
-Вывод в консоли:
-
-78.53981633974483
-
-*/
 
 ```
 

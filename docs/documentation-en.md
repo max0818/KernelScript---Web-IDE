@@ -6,7 +6,7 @@
 
 ## 📌 About the Language
 
-KernelScript (KS) is a programming language with strong typing, modular architecture, and its own web-based development environment.
+KernelScript (KS) is a statically typed programming language with modular architecture and its own web-based development environment.
 
 ---
 
@@ -18,7 +18,7 @@ KernelScript (KS) is a programming language with strong typing, modular architec
 | `bool` | Boolean (`true` / `false`) |
 | `int` | Integer number |
 | `float` | Floating-point number |
-| `string` | String |
+| `string` | Text string |
 | `array` | Array |
 | `object` | Object |
 | `function` | Function |
@@ -37,7 +37,7 @@ KernelScript (KS) is a programming language with strong typing, modular architec
 
 ### Syntax
 
-```ks
+```
 var name
 var name: type
 var name = value
@@ -49,7 +49,7 @@ const name: type = value
 
 ### Examples
 
-```ks
+```
 var x: int = 10
 const PI: float = 3.14
 var name = "KernelScript"
@@ -59,7 +59,7 @@ var name = "KernelScript"
 
 ## 📚 Arrays and Objects
 
-```ks
+```
 var arr: array = [1, 2, 3]
 var obj: object = { name: "KS", license: "MIT" }
 ```
@@ -89,7 +89,7 @@ var obj: object = { name: "KS", license: "MIT" }
 
 ### if / elif / else
 
-```ks
+```
 if (x > 10) {
     print("x is greater than 10")
 }
@@ -105,7 +105,7 @@ else {
 
 ### match / case
 
-```ks
+```
 match (x) {
     case (1) {
         print("One")
@@ -127,7 +127,7 @@ match (x) {
 
 ### while
 
-```ks
+```
 var i = 0
 while (i < 5) {
     print(i)
@@ -137,7 +137,7 @@ while (i < 5) {
 
 ### break
 
-```ks
+```
 while (true) {
     if (x == 0) {
         break
@@ -151,8 +151,8 @@ while (true) {
 
 ### Syntax
 
-```ks
-# Regular function
+```
+# Standard function
 
 fun name(args) -> type {
     ...
@@ -171,7 +171,7 @@ var name = (args) -> type => {
 
 ### Example
 
-```ks
+```
 fun add(a: int, b: int) -> int {
     return a + b
 }
@@ -188,7 +188,7 @@ fun add(a: int, b: int) -> int {
 
 ### Base Class
 
-```ks
+```
 class Animal {
     static private secret: int = 1234
     static sayEnd: string = " says hello"
@@ -207,7 +207,7 @@ class Animal {
 
 ### Inheritance
 
-```ks
+```
 class Dog extends Animal {
     init(name: string) {
         super(name)
@@ -218,24 +218,24 @@ class Dog extends Animal {
 ### Methods and Fields
 
 - `init` — constructor
-- `this` — reference to current object
-- `super` — call parent constructor/methods
-- `static` — static methods and fields
+- `this` — reference to the current object
+- `super` — call parent constructor/method
+- `static` — static fields and methods
 - `private` — private fields
 
 ---
 
 ## 🚩 Flags
 
-Specified at the beginning of the file.
+Flags are declared at the top of the file.
 
-### List of Flags
+### Flag List
 
 | Flag | Description |
 |-|-|
-| `Typing` | Mandatory type annotations |
+| `Typing` | Enforce explicit type declarations |
 | `Console` | `print`, `input`, `clear` |
-| `Math` | Mathematical functions |
+| `Math` | Mathematical functions and constants |
 | `String` | String methods |
 | `Array` | Array methods |
 | `Object` | Object methods |
@@ -246,20 +246,22 @@ Specified at the beginning of the file.
 
 ---
 
-## 📌 Special Features
+## 📌 Special Notes
 
 - `int -> float` — allowed (safe widening)
-- `Typing` flag requires explicit type declaration
-- `;` — statement separator
+- `Typing` flag requires explicit type annotations
+- `;` — statement separator (optional)
 
 ---
 
-## 🧪 Example Program
+## 🧪 Example Programs
 
-```ks
-flag Console   # Adds print, input, clear
-flag Math      # Adds math methods and constants
-flag Typing    # Makes type declarations mandatory
+### Standard Program
+
+```
+flag Console
+flag Math
+flag Typing
 
 fun circleArea(r: float) -> float {
     return Math.PI * r ** 2
@@ -277,16 +279,10 @@ Console output:
 */
 ```
 
-```ks
-# One-line program
+### One‑liner
 
+```
 flag Console; while (true) { print('Your value: ' + input('Enter a value: ')) }
-
-/*
-Console output (example):
-
-Your value: 42
-*/
 ```
 
 ---
@@ -316,8 +312,8 @@ Your value: 42
 - `slice(start, end)` — extract substring
 - `includes(sub)` — check if contains substring
 - `repeat(n)` — repeat string n times
-- `indexOf(sub, startPos)` — get index from start
-- `lastIndexOf(sub, startPos)` — get index from end
+- `indexOf(sub, startPos)` — get index from the beginning
+- `lastIndexOf(sub, startPos)` — get index from the end
 - `toUpperCase()` — convert to uppercase
 - `toLowerCase()` — convert to lowercase
 - `toString(value)` — convert to string
@@ -325,22 +321,22 @@ Your value: 42
 
 ### Array (in development)
 - `includes(value)` — check if contains value
-- `indexOf(value, startPos)` — get index from start
-- `lastIndexOf(value, startPos)` — get index from end
+- `indexOf(value, startPos)` — get index from the beginning
+- `lastIndexOf(value, startPos)` — get index from the end
 - `push(value)` — append to end
 - `pop()` — remove last element
-- `copy()` — full copy of array
+- `copy()` — full copy
 - `delete(index)` — remove element at index
-- `typeOfArray()` — unified type of array elements
+- `typeOfArray()` — unified type of elements
 - `sort()` — sort array
-- `forEach(func)` — iterate over all elements
+- `forEach(func)` — iterate over elements
 - `size` — array length
 
 ### Object (in development)
 - `getKeys()` — get all keys
 - `getValues()` — get all values
 - `getAll()` — get all fields
-- `copy()` — full copy of object
+- `copy()` — full copy
 - `in(key)` — check if key exists
 - `delete(key)` — remove field by key
 - `freeze()` — make object immutable
@@ -376,7 +372,7 @@ Your value: 42
 
 Project created by:
 
-- Idea author, lead developer and owner — max0818
-- Programmer and documentation author — DeepSeek
+- Author, Lead Developer and Owner — max0818
+- Programmer and Documentation Author — DeepSeek
 
 2026.
