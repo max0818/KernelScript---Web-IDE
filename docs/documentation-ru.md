@@ -1,6 +1,5 @@
 # Документация KernelScript
 
-**Версия:** 2.0  
 **Статус:** Активная разработка
 
 ---
@@ -14,7 +13,7 @@ KernelScript (KS) — язык программирования со строг�
 ## 📦 Типы данных
 
 | Тип | Описание |
-|-----|----------|
+|-|-|
 | `any` | Автоматический вывод типа |
 | `bool` | Логический (`true` / `false`) |
 | `int` | Целое число |
@@ -31,7 +30,6 @@ KernelScript (KS) — язык программирования со строг�
 - `null` — пустое значение
 - `NaN` — не число
 - `Infinity` — бесконечность
-- `pass` — заглушка для пустых блоков
 
 ---
 
@@ -63,7 +61,7 @@ var name = "KernelScript"
 
 ```ks
 var arr: array = [1, 2, 3]
-var obj: object = { name: "KS", version: 2 }
+var obj: object = { name: "KS", license: "MIT" }
 ```
 
 ---
@@ -105,22 +103,20 @@ else {
 }
 ```
 
-### switch / case / default
+### match / case
 
 ```ks
-switch (x) {
-    case (1) {
-        print("Один")
-        break
+match (x) {
+	case (1) {
+		print("Один")
 	}
 
 	case (2) {
-        print("Два")
-        break
+		print("Два")
 	}
 
-	default {
-        print("Другое")
+	case _ {
+		print("Другое")
 	}
 }
 ```
@@ -156,9 +152,19 @@ while (true) {
 ### Синтаксис
 
 ```ks
+# Обычная структура
+
 fun имя(аргументы) -> тип {
     ...
     return значение
+	...
+}
+
+# Стрелочная структура
+
+var имя = (аргументы) -> тип => {
+	...
+	return значение
 	...
 }
 ```
@@ -184,6 +190,9 @@ fun add(a: int, b: int) -> int {
 
 ```ks
 class Animal {
+	static private secret: int = 1234
+	static sayEnd: string = " says hello"
+
     name: string
 
     init(name: string) {
@@ -191,7 +200,7 @@ class Animal {
 	}
 
     speak() {
-        print(this.name + " says hello")
+        print(this.name + Animal.sayEnd)
 	}
 }
 ```
@@ -212,6 +221,7 @@ class Dog extends Animal {
 - `this` — обращение к текущему объекту
 - `super` — вызов родителя
 - `static` — статические методы и поля
+- `private` — приватные поля
 
 ---
 
@@ -222,7 +232,7 @@ class Dog extends Animal {
 ### Список флагов
 
 | Флаг | Описание |
-|------|----------|
+|-|-|
 | `Typing` | Обязательное указание типов |
 | `Console` | `print`, `input`, `clear` |
 | `Math` | Математические функции |
@@ -236,10 +246,11 @@ class Dog extends Animal {
 
 ---
 
-## 📌 Система типов
+## 📌 Разные особенности
 
 - `int → float` — разрешено (безопасное расширение)
 - Флаг `Typing` требует явного указания типа
+- `;` — разделитель
 
 ---
 
@@ -258,6 +269,21 @@ var radius: float = 5.0
 var area: float = circleArea(radius)
 
 print("Площадь круга: " + area)
+
+/*
+
+Вывод в консоли:
+
+78.53981633974483
+
+*/
+
+```
+
+```ks
+# Однострочная программа
+
+flag Console; while (true) { print('Ваше значение: ' + input('Введите значение: ')) }
 
 /*
 
@@ -356,7 +382,7 @@ print("Площадь круга: " + area)
 
 Проект создан:
 
-- Автор идеи и главный разработчик - max0818
+- Автор идеи, главный разработчик и владелец - max0818
 - Программист и составитель документации - DeepSeek
 
 2026.

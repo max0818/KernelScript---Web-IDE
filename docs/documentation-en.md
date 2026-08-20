@@ -1,6 +1,5 @@
 # KernelScript Documentation
 
-**Version:** 2.0  
 **Status:** Active Development
 
 ---
@@ -14,7 +13,7 @@ KernelScript (KS) is a programming language with strong typing, modular architec
 ## 📦 Data Types
 
 | Type | Description |
-|------|-------------|
+|-|-|
 | `any` | Automatic type inference |
 | `bool` | Boolean (`true` / `false`) |
 | `int` | Integer number |
@@ -31,7 +30,6 @@ KernelScript (KS) is a programming language with strong typing, modular architec
 - `null` — empty value
 - `NaN` — not a number
 - `Infinity` — infinity
-- `pass` — placeholder for empty blocks
 
 ---
 
@@ -63,7 +61,7 @@ var name = "KernelScript"
 
 ```ks
 var arr: array = [1, 2, 3]
-var obj: object = { name: "KS", version: 2 }
+var obj: object = { name: "KS", license: "MIT" }
 ```
 
 ---
@@ -105,21 +103,19 @@ else {
 }
 ```
 
-### switch / case / default
+### match / case
 
 ```ks
-switch (x) {
+match (x) {
     case (1) {
         print("One")
-        break
     }
 
     case (2) {
         print("Two")
-        break
     }
 
-    default {
+    case _ {
         print("Other")
     }
 }
@@ -156,7 +152,17 @@ while (true) {
 ### Syntax
 
 ```ks
+# Regular function
+
 fun name(args) -> type {
+    ...
+    return value
+    ...
+}
+
+# Arrow function
+
+var name = (args) -> type => {
     ...
     return value
     ...
@@ -184,6 +190,9 @@ fun add(a: int, b: int) -> int {
 
 ```ks
 class Animal {
+    static private secret: int = 1234
+    static sayEnd: string = " says hello"
+
     name: string
 
     init(name: string) {
@@ -191,7 +200,7 @@ class Animal {
     }
 
     speak() {
-        print(this.name + " says hello")
+        print(this.name + Animal.sayEnd)
     }
 }
 ```
@@ -212,6 +221,7 @@ class Dog extends Animal {
 - `this` — reference to current object
 - `super` — call parent constructor/methods
 - `static` — static methods and fields
+- `private` — private fields
 
 ---
 
@@ -219,10 +229,10 @@ class Dog extends Animal {
 
 Specified at the beginning of the file.
 
-### Flag List
+### List of Flags
 
 | Flag | Description |
-|------|-------------|
+|-|-|
 | `Typing` | Mandatory type annotations |
 | `Console` | `print`, `input`, `clear` |
 | `Math` | Mathematical functions |
@@ -236,10 +246,11 @@ Specified at the beginning of the file.
 
 ---
 
-## 📌 Type System
+## 📌 Special Features
 
-- `int → float` — allowed (safe widening)
+- `int -> float` — allowed (safe widening)
 - `Typing` flag requires explicit type declaration
+- `;` — statement separator
 
 ---
 
@@ -260,11 +271,21 @@ var area: float = circleArea(radius)
 print("Circle area: " + area)
 
 /*
-
 Console output:
 
 78.53981633974483
+*/
+```
 
+```ks
+# One-line program
+
+flag Console; while (true) { print('Your value: ' + input('Enter a value: ')) }
+
+/*
+Console output (example):
+
+Your value: 42
 */
 ```
 
@@ -355,7 +376,7 @@ Console output:
 
 Project created by:
 
-- Idea author and lead developer — max0818
+- Idea author, lead developer and owner — max0818
 - Programmer and documentation author — DeepSeek
 
 2026.
