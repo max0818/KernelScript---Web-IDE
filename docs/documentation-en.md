@@ -370,9 +370,9 @@ flag Console; while (true) { print('Your value: ' + input('Enter a value: ')) }
 
 ## 📜 License
 
-Project created by:
+### Project created by:
 
 - Author, Lead Developer and Owner — max0818
 - Programmer and Documentation Author — DeepSeek
 
-2026.
+#### 2026.
