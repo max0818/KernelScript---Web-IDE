@@ -1,10 +1,10 @@
 # KernelScript
 
-📖 [README на русском](docs/readme-ru.md)  
-📖 [README in English](docs/readme-en.md)
+📖 [(RU) README](docs/readme-ru.md)  
+📖 [(EN) README](docs/readme-en.md)
 
-📖 [Документация на русском](docs/documentation-ru.md)  
-📖 [Documentation in English](docs/documentation-en.md)
+📖 [(RU) Документация](docs/documentation-ru.md)  
+📖 [(EN) Documentation](docs/documentation-en.md)
 
-📖 [Лицензия MIT на русском](docs/license-ru.md)  
-📖 [MIT License in English](docs/license-en.md)
+📖 [(RU) Лицензия MIT](docs/license-ru.md)  
+📖 [(EN) MIT License](docs/license-en.md)
