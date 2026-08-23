@@ -236,60 +236,58 @@ class ExpressionParser extends BaseParser {
 
     // ========== СТРЕЛОЧНАЯ ФУНКЦИЯ ==========
     parseArrowFunction() {
-        this.expect('LPAREN');
-        const params = [];
+		this.expect('LPAREN');
+		const params = [];
 
-        // Парсим параметры
-        if (!this.peekType('RPAREN')) {
-            while (true) {
-                this.skipComments();
-                if (this.peekType('RPAREN')) break;
+		// Парсим параметры
+		if (!this.peekType('RPAREN')) {
+			while (true) {
+				this.skipComments();
+				if (this.peekType('RPAREN')) break;
 
-                const paramName = this.expect('IDENTIFIER').value;
-                let paramType = null;
+				const paramName = this.expect('IDENTIFIER').value;
+				let paramType = null;
 
-                if (this.match('COLON')) {
-                    paramType = this.expect('IDENTIFIER').value;
-                }
+				if (this.match('COLON')) {
+					paramType = this.expect('IDENTIFIER').value;
+				}
 
-                params.push({ name: paramName, type: paramType });
+				params.push({ name: paramName, type: paramType });
 
-                if (!this.match('COMMA')) break;
-            }
-        }
+				if (!this.match('COMMA')) break;
+			}
+		}
 
-        this.expect('RPAREN');
+		this.expect('RPAREN');
 
-        // Проверяем '=>' или '->'
-        let returnType = null;
-        if (this.match('RETURN_ARROW') || this.match('ARROW')) {
-            if (this.peekType('IDENTIFIER')) {
-                returnType = this.expect('IDENTIFIER').value;
-            }
-        } else {
-            // Если нет '=>' или '->' — это не стрелочная функция
-            this.error('Ожидается "=>" или "->" для стрелочной функции');
-        }
+		// ⭐ Проверяем '->' (тип возврата) — опционально
+		let returnType = null;
+		if (this.match('RETURN_ARROW')) {
+			if (this.peekType('IDENTIFIER')) {
+				returnType = this.expect('IDENTIFIER').value;
+			} else {
+				this.error('После "->" должен быть указан тип');
+			}
+		}
 
-        // Обязательный '=>'
-        if (!this.match('ARROW')) {
-            this.error('Ожидается "=>" для стрелочной функции');
-        }
+		// ⭐ Проверяем '=>' (обязательно!)
+		if (!this.match('ARROW')) {
+			this.error('Ожидается "=>" для стрелочной функции');
+		}
 
-        // Парсим тело (блок)
-        const body = this.parseBlock();
+		const body = this.parseBlock();
 
-        return {
-            type: 'FunctionDeclaration',
-            name: null,
-            params: params,
-            restParam: null,
-            useObjectParams: false,
-            returnType: returnType,
-            body: body,
-            isArrow: true
-        };
-    }
+		return {
+			type: 'FunctionDeclaration',
+			name: null,
+			params: params,
+			restParam: null,
+			useObjectParams: false,
+			returnType: returnType,
+			body: body,
+			isArrow: true
+		};
+	}
 
     // ========== ПАРСИНГ БЛОКА ==========
     parseBlock() {
@@ -318,23 +316,48 @@ class ExpressionParser extends BaseParser {
     }
 
     parseObject() {
-        this.expect('LBRACE');
-        const properties = [];
-        while (!this.peekType('RBRACE')) {
-            this.skipComments();
-            if (this.peekType('RBRACE')) break;
-            const key = this.expect('IDENTIFIER').value;
-            this.expect('COLON');
-            const value = this.parse();
-            properties.push({ key, value });
-            if (!this.match('COMMA')) break;
-        }
-        this.expect('RBRACE');
-        return {
-            type: 'ObjectLiteral',
-            properties: properties
-        };
-    }
+		this.expect('LBRACE');
+		const properties = [];
+		
+		// ⭐ ПРОПУСКАЕМ ПРОБЕЛЫ И ПЕРЕНОСЫ
+		this.skipComments();
+		
+		while (!this.peekType('RBRACE')) {
+			// ⭐ ПРОПУСКАЕМ ПРОБЕЛЫ
+			this.skipComments();
+			if (this.peekType('RBRACE')) break;
+			
+			// ⭐ КЛЮЧ — ИДЕНТИФИКАТОР
+			const key = this.expect('IDENTIFIER').value;
+			
+			// ⭐ ПРОПУСКАЕМ ПРОБЕЛЫ
+			this.skipComments();
+			
+			// ⭐ ОЖИДАЕМ ':'
+			this.expect('COLON');
+			
+			// ⭐ ПРОПУСКАЕМ ПРОБЕЛЫ
+			this.skipComments();
+			
+			const value = this.parse();
+			properties.push({ key, value });
+			
+			// ⭐ ПРОПУСКАЕМ ПРОБЕЛЫ
+			this.skipComments();
+			
+			if (this.match('COMMA')) {
+				continue;
+			} else {
+				break;
+			}
+		}
+		
+		this.expect('RBRACE');
+		return {
+			type: 'ObjectLiteral',
+			properties: properties
+		};
+	}
 
     parseCall(name) {
         this.expect('LPAREN');

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Тест парсера KS</title>
+    <style>
+        body { font-family: monospace; background: #1e1e1e; color: #d4d4d4; padding: 20px; }
+        .test { margin: 10px 0; padding: 10px; border-left: 3px solid #555; }
+        .pass { border-color: #4caf50; }
+        .fail { border-color: #f44336; }
+        .test-title { font-weight: bold; color: #fff; }
+        .test-code { background: #2d2d2d; padding: 8px; border-radius: 4px; margin: 5px 0; }
+        .test-result { color: #aaa; }
+        .pass .test-result { color: #4caf50; }
+        .fail .test-result { color: #f44336; }
+        .error { color: #ff6b6b; }
+        pre { margin: 5px 0; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Тестирование парсера KernelScript</h1>
+    <div id="results"></div>
+
+    <!-- ЛЕКСЕР -->
+    <script src="js/ide/lexer.js"></script>
+
+    <!-- ПАРСЕР -->
+    <script src="js/webDebug/parser/1_Base.js"></script>
+    <script src="js/webDebug/parser/2_Expression.js"></script>
+    <script src="js/webDebug/parser/3_Statement.js"></script>
+    <script src="js/webDebug/parser/4_Function.js"></script>
+    <script src="js/webDebug/parser/5_Class.js"></script>
+    <script src="js/webDebug/parser/6_Control.js"></script>
+    <script src="js/webDebug/parser/7_Assembler.js"></script>
+
+    <script>
+        const resultsEl = document.getElementById('results');
+        let passed = 0;
+        let failed = 0;
+
+        function test(name, code, expectedType, expectedSubType = null) {
+            const div = document.createElement('div');
+            div.className = 'test';
+            
+            let result = '';
+            let success = false;
+            let errorMsg = '';
+
+            try {
+                const lexer = new KernelScriptLexer(code);
+                const tokens = lexer.tokenize();
+                const parser = new StatementParser(tokens);
+                const ast = parser.parse();
+
+                // Проверяем, что AST содержит ожидаемый тип
+                if (ast.body && ast.body.length > 0) {
+                    const first = ast.body[0];
+                    if (first.type === expectedType) {
+                        if (expectedSubType) {
+                            if (first.value && first.value.type === expectedSubType) {
+                                success = true;
+                            } else if (first.body && first.body.length > 0 && first.body[0].type === expectedSubType) {
+                                success = true;
+                            } else if (first.expression && first.expression.type === expectedSubType) {
+                                success = true;
+                            } else {
+                                success = false;
+                                errorMsg = `Ожидался подтип ${expectedSubType}, получен ${first.value?.type || first.body?.[0]?.type || 'неизвестно'}`;
+                            }
+                        } else {
+                            success = true;
+                        }
+                    } else {
+                        errorMsg = `Ожидался тип ${expectedType}, получен ${first.type}`;
+                    }
+                } else {
+                    errorMsg = 'AST пуст';
+                }
+
+                // Дополнительная проверка для return
+                if (success && expectedType === 'ReturnStatement') {
+                    // Проверяем, есть ли значение
+                    const returnStmt = ast.body[0];
+                    if (returnStmt.value === null) {
+                        // return без значения — тоже ок
+                    }
+                }
+
+                result = success ? '✅ ПРОЙДЕН' : `❌ ПРОВАЛЕН (${errorMsg})`;
+            } catch (e) {
+                errorMsg = e.message;
+                result = `❌ ОШИБКА: ${e.message}`;
+                success = false;
+            }
+
+            if (success) passed++;
+            else failed++;
+
+            div.className = `test ${success ? 'pass' : 'fail'}`;
+            div.innerHTML = `
+                <div class="test-title">${name}</div>
+                <div class="test-code"><pre>${code}</pre></div>
+                <div class="test-result">${result}</div>
+                ${errorMsg ? `<div class="error">${errorMsg}</div>` : ''}
+            `;
+            resultsEl.appendChild(div);
+        }
+
+        // ========== ТЕСТЫ ==========
+
+        console.log('=== Запуск тестов ===');
+
+        // 1. Переменные
+        test('Переменная без значения', 'var x', 'VariableDeclaration');
+        test('Переменная с типом', 'var x: int', 'VariableDeclaration');
+        test('Переменная со значением', 'var x = 10', 'VariableDeclaration');
+        test('Переменная с типом и значением', 'var x: int = 10', 'VariableDeclaration');
+        test('Константа', 'const PI = 3.14', 'VariableDeclaration');
+
+        // 2. Флаги
+        test('Флаг', 'flag Console', 'FlagDeclaration');
+
+        // 3. Выражения
+        test('Число', '10', 'ExpressionStatement', 'NumberLiteral');
+        test('Строка', '"hello"', 'ExpressionStatement', 'StringLiteral');
+        test('Бинарное выражение', '10 + 20', 'ExpressionStatement', 'BinaryExpression');
+        test('Сложение', '10 + 20', 'ExpressionStatement', 'BinaryExpression');
+        test('Вычитание', '10 - 20', 'ExpressionStatement', 'BinaryExpression');
+        test('Умножение', '10 * 20', 'ExpressionStatement', 'BinaryExpression');
+        test('Деление', '10 / 20', 'ExpressionStatement', 'BinaryExpression');
+        test('Степень', '2 ** 3', 'ExpressionStatement', 'BinaryExpression');
+
+        // 4. Функции
+        test('Обычная функция', 'fn add(a: int, b: int) -> int { return a + b }', 'FunctionDeclaration');
+        test('Стрелочная функция', 'var add = fn(a: int, b: int) => { return a + b }', 'VariableDeclaration', 'FunctionDeclaration');
+
+        // 5. Return
+        test('Return с выражением', 'return 10', 'ReturnStatement');
+        test('Return без выражения', 'return', 'ReturnStatement');
+
+        // 6. Блоки
+        test('Блок', '{ var x = 10 }', 'BlockStatement');
+
+        // 7. Массивы и объекты
+        test('Массив', '[1, 2, 3]', 'ExpressionStatement', 'ArrayLiteral');
+        test('Объект', '{ name: "KS" }', 'ExpressionStatement', 'ObjectLiteral');
+
+        // 8. Присвоение
+        test('Присвоение', 'x = 10', 'ExpressionStatement', 'AssignmentExpression');
+
+        // 9. Вызов функции (пока без интерпретации, только парсинг)
+        test('Вызов функции', 'add(10, 20)', 'ExpressionStatement', 'CallExpression');
+
+        // ========== ИТОГ ==========
+
+        console.log(`=== Тесты завершены: ${passed} пройдено, ${failed} провалено ===`);
+
+        const summary = document.createElement('div');
+        summary.style.cssText = `
+            margin-top: 20px;
+            padding: 15px;
+            background: #2d2d2d;
+            border-radius: 8px;
+            font-size: 18px;
+        `;
+        summary.innerHTML = `
+            <strong>Итог:</strong> 
+            <span style="color: #4caf50;">${passed} пройдено</span>, 
+            <span style="color: #f44336;">${failed} провалено</span>
+            ${failed === 0 ? ' 🎉 Все тесты пройдены!' : ''}
+        `;
+        resultsEl.appendChild(summary);
+    </script>
+</body>
+</html>

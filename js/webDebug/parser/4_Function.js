@@ -9,32 +9,38 @@ class FunctionParser extends BaseParser {
 
     // ========== ОБЫЧНАЯ ФУНКЦИЯ ==========
     parseFunction() {
-        this.expect('FN');
-        const name = this.expect('IDENTIFIER').value;
+		this.expect('FN');
+		const name = this.expect('IDENTIFIER').value;
 
-        this.expect('LPAREN');
-        const { params, restParam, useObjectParams } = this.parseParams();
-        this.expect('RPAREN');
+		this.expect('LPAREN');
+		const { params, restParam, useObjectParams } = this.parseParams();
+		this.expect('RPAREN');
 
-        let returnType = null;
-        if (this.match('ARROW')) {
-            returnType = this.expect('IDENTIFIER').value;
-        }
+		let returnType = null;
+		// ⭐ Проверяем '->' (RETURN_ARROW)
+		if (this.match('RETURN_ARROW')) {
+			if (this.peekType('IDENTIFIER')) {
+				returnType = this.expect('IDENTIFIER').value;
+			} else {
+				this.error('После "->" должен быть указан тип');
+			}
+		}
 
-        const body = this.parseBlock();
+		// ⭐ Ожидаем '{'
+		const body = this.parseBlock();
 
-        return {
-            type: 'FunctionDeclaration',
-            name: name,
-            params: params,
-            restParam: restParam,
-            useObjectParams: useObjectParams,
-            returnType: returnType,
-            body: body,
-            isArrow: false
-        };
-    }
-
+		return {
+			type: 'FunctionDeclaration',
+			name: name,
+			params: params,
+			restParam: restParam,
+			useObjectParams: useObjectParams,
+			returnType: returnType,
+			body: body,
+			isArrow: false
+		};
+	}
+/*
     // ========== СТРЕЛОЧНАЯ ФУНКЦИЯ ==========
 	parseArrowFunction() {
 		// fn уже съеден в parsePrimary()
@@ -90,7 +96,7 @@ class FunctionParser extends BaseParser {
 			body: body,
 			isArrow: true
 		};
-	}
+	}*/
 
     // ========== ПАРСИНГ ПАРАМЕТРОВ ==========
     parseParams() {
@@ -169,7 +175,7 @@ class FunctionParser extends BaseParser {
 
 const codeText = `
     var add = fn(a: int, b: int) -> int => {
-        a + b
+        return a + b
     }
 `;
 

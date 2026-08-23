@@ -99,12 +99,12 @@ class StatementParser extends BaseParser {
         if (token.type === 'INPUT') {
             this.log('→ INPUT');
             return this.parseInput();
-        }
+        }/*
 
         if (token.type === 'LBRACE') {
             this.log('→ LBRACE (блок)');
             return this.parseBlock();
-        }
+        }*/
 
         this.log('→ ВЫРАЖЕНИЕ (ExpressionParser)');
         const exprParser = new ExpressionParser(this.tokens);
@@ -199,6 +199,33 @@ class StatementParser extends BaseParser {
 		return result;
 	}
 
+	// ========== RETURN ==========
+	parseReturn() {
+		this.expect('RETURN');
+		
+		// ⭐ Проверяем, есть ли выражение после return
+		if (this.peekType('RBRACE') || 
+			this.peekType('SEMICOLON') || 
+			this.peekType('NEWLINE') ||
+			this.peekType('EOF')) {  // ← ДОБАВЛЯЕМ EOF!
+			return {
+				type: 'ReturnStatement',
+				value: null
+			};
+		}
+		
+		// Парсим выражение
+		const exprParser = new ExpressionParser(this.tokens);
+		exprParser.pos = this.pos;
+		const value = exprParser.parse();
+		this.pos = exprParser.pos;
+		
+		return {
+			type: 'ReturnStatement',
+			value: value
+		};
+	}
+
     // ========== ЗАГЛУШКИ ==========
 
     parseClass() {
@@ -219,10 +246,6 @@ class StatementParser extends BaseParser {
 
     parseFor() {
         this.error('Циклы for будут реализованы в 6_Control.js');
-    }
-
-    parseReturn() {
-        this.error('Return будет реализован в 6_Control.js');
     }
 
     parseBreak() {
