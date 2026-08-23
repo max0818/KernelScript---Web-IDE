@@ -162,109 +162,109 @@ class ExpressionParser extends BaseParser {
 
     // ========== УРОВЕНЬ 8: ПЕРВИЧНЫЕ (числа, строки, идентификаторы, скобки) ==========
     parsePrimary() {
-        this.skipComments();
+		this.skipComments();
 
-        const token = this.peek();
+		const token = this.peek();
 
-        // === ЧИСЛА ===
-        if (token.type === 'INTEGER' || token.type === 'FLOAT') {
-            this.advance();
-            return {
-                type: 'NumberLiteral',
-                value: token.value
-            };
-        }
+		// === ЧИСЛА ===
+		if (token.type === 'INTEGER' || token.type === 'FLOAT') {
+			this.advance();
+			return {
+				type: 'NumberLiteral',
+				value: token.value
+			};
+		}
 
-        // === СТРОКИ ===
-        if (token.type === 'STRING') {
-            this.advance();
-            return {
-                type: 'StringLiteral',
-                value: token.value
-            };
-        }
+		// === СТРОКИ ===
+		if (token.type === 'STRING') {
+			this.advance();
+			return {
+				type: 'StringLiteral',
+				value: token.value
+			};
+		}
 
-        // === БУЛЕВЫ ЗНАЧЕНИЯ ===
-        if (token.type === 'BOOLEAN') {
-            this.advance();
-            return {
-                type: 'BooleanLiteral',
-                value: token.value
-            };
-        }
+		// === БУЛЕВЫ ЗНАЧЕНИЯ ===
+		if (token.type === 'BOOLEAN') {
+			this.advance();
+			return {
+				type: 'BooleanLiteral',
+				value: token.value
+			};
+		}
 
-        // === null, NaN, Infinity ===
-        if (token.type === 'NULL' ||
-            token.type === 'NAN' ||
-            token.type === 'INFINITY') {
-            this.advance();
-            return {
-                type: 'Identifier',
-                name: token.raw
-            };
-        }
+		// === null, NaN, Infinity ===
+		if (token.type === 'NULL' ||
+			token.type === 'NAN' ||
+			token.type === 'INFINITY') {
+			this.advance();
+			return {
+				type: 'Identifier',
+				name: token.raw
+			};
+		}
 
-        // === МАССИВ [1, 2, 3] ===
-        if (token.type === 'LBRACKET') {
-            return this.parseArray();
-        }
+		// === МАССИВ [1, 2, 3] ===
+		if (token.type === 'LBRACKET') {
+			return this.parseArray();
+		}
 
-        // === ОБЪЕКТ {key: value} ===
-        if (token.type === 'LBRACE') {
-            return this.parseObject();
-        }
+		// === ОБЪЕКТ {key: value} ===
+		if (token.type === 'LBRACE') {
+			return this.parseObject();
+		}
 
-        // === ИДЕНТИФИКАТОР, ВЫЗОВ, NEW ===
-        if (token.type === 'IDENTIFIER') {
-            this.advance();
-            const name = token.value;
+		// === ИДЕНТИФИКАТОР, ВЫЗОВ, NEW ===
+		if (token.type === 'IDENTIFIER') {
+			this.advance();
+			const name = token.value;
 
-            // new ClassName()
-            if (name === 'new') {
-                return this.parseNew();
-            }
+			// new ClassName()
+			if (name === 'new') {
+				return this.parseNew();
+			}
 
-            // Вызов функции: name()
-            if (this.peekType('LPAREN')) {
-                return this.parseCall(name);
-            }
+			// Вызов функции: name()
+			if (this.peekType('LPAREN')) {
+				return this.parseCall(name);
+			}
 
-            // Доступ к свойству: name.property
-            if (this.peekType('DOT')) {
-                return this.parseMember(name);
-            }
+			// Доступ к свойству: name.property
+			if (this.peekType('DOT')) {
+				return this.parseMember(name);
+			}
 
-            // this
-            if (name === 'this') {
-                return {
-                    type: 'ThisExpression'
-                };
-            }
+			// this
+			if (name === 'this') {
+				return {
+					type: 'ThisExpression'
+				};
+			}
 
-            // Обычный идентификатор
-            return {
-                type: 'Identifier',
-                name: name
-            };
-        }
+			// Обычный идентификатор
+			return {
+				type: 'Identifier',
+				name: name
+			};
+		}
 
-        // === ВЫРАЖЕНИЕ В СКОБКАХ: (10 + 20) ===
-        if (token.type === 'LPAREN') {
-            this.advance();
-            const expr = this.parse();
-            this.expect('RPAREN');
-            return expr;
-        }
+		// ⭐ СТРЕЛОЧНАЯ ФУНКЦИЯ: (a, b) => a + b
+		// Проверяем ДО выражения в скобках
+		if (token.type === 'LPAREN' && this.isArrowFunction()) {
+			return this.parseArrowFunction();
+		}
 
-        // === СТРЕЛОЧНАЯ ФУНКЦИЯ: (a, b) => a + b ===
-        // Проверяем, не начинается ли стрелочная функция
-        if (token.type === 'LPAREN' && this.isArrowFunction()) {
-            return this.parseArrowFunction();
-        }
+		// === ВЫРАЖЕНИЕ В СКОБКАХ: (10 + 20) ===
+		if (token.type === 'LPAREN') {
+			this.advance();
+			const expr = this.parse();
+			this.expect('RPAREN');
+			return expr;
+		}
 
-        // === НЕИЗВЕСТНЫЙ ТОКЕН ===
-        this.error(`Неожиданный токен: ${token.type} (${token.value})`);
-    }
+		// === НЕИЗВЕСТНЫЙ ТОКЕН ===
+		this.error(`Неожиданный токен: ${token.type} (${token.value})`);
+	}
 
     // ========== МАССИВЫ ==========
     parseArray() {
@@ -393,114 +393,125 @@ class ExpressionParser extends BaseParser {
     }
 
     // ========== СТРЕЛОЧНАЯ ФУНКЦИЯ ==========
-    parseArrowFunction() {
-        // Сохраняем позицию для отката
-        const startPos = this.saveState();
+	parseArrowFunction() {
+		const startPos = this.pos;
 
-        try {
-            this.expect('LPAREN');
-            const params = [];
+		try {
+			// 1. Проверяем '('
+			if (!this.peekType('LPAREN')) {
+				this.pos = startPos;
+				return null;
+			}
 
-            if (!this.peekType('RPAREN')) {
-                while (true) {
-                    this.skipComments();
-                    if (this.peekType('RPAREN')) break;
+			this.expect('LPAREN');
+			const params = [];
 
-                    // Параметр с типом: a: int
-                    const paramName = this.expect('IDENTIFIER').value;
-                    let paramType = null;
+			// Парсим параметры
+			if (!this.peekType('RPAREN')) {
+				while (true) {
+					this.skipComments();
+					if (this.peekType('RPAREN')) break;
 
-                    if (this.match('COLON')) {
-                        paramType = this.expect('IDENTIFIER').value;
-                    }
+					const paramName = this.expect('IDENTIFIER').value;
+					let paramType = null;
 
-                    params.push({ name: paramName, type: paramType });
+					if (this.match('COLON')) {
+						paramType = this.expect('IDENTIFIER').value;
+					}
 
-                    if (!this.match('COMMA')) break;
-                }
-            }
+					params.push({ name: paramName, type: paramType });
 
-            this.expect('RPAREN');
-            this.expect('ARROW');
+					if (!this.match('COMMA')) break;
+				}
+			}
 
-            // Тело: либо выражение, либо блок
-            let body;
-            if (this.peekType('LBRACE')) {
-                body = this.parseBlock();
-            } else {
-                const expr = this.parse();
-                body = {
-                    type: 'BlockStatement',
-                    body: [
-                        {
-                            type: 'ReturnStatement',
-                            value: expr
-                        }
-                    ]
-                };
-            }
+			this.expect('RPAREN');
 
-            return {
-                type: 'FunctionDeclaration',
-                name: null,
-                params: params,
-                restParam: null,
-                useObjectParams: false,
-                returnType: null,
-                body: body,
-                isArrow: true
-            };
-        } catch (e) {
-            // Если ошибка — откатываемся и возвращаем null
-            this.restoreState(startPos);
-            return null;
-        }
-    }
+			// Проверяем '=>' или '->'
+			let returnType = null;
+			if (this.match('RETURN_ARROW') || this.match('ARROW')) {
+				if (this.peekType('IDENTIFIER')) {
+					returnType = this.expect('IDENTIFIER').value;
+				}
+			} else {
+				this.pos = startPos;
+				return null;
+			}
+
+			// Обязательный '=>'
+			if (!this.match('ARROW')) {
+				this.pos = startPos;
+				return null;
+			}
+
+			// Парсим блок
+			const body = this.parseBlock();
+
+			return {
+				type: 'FunctionDeclaration',
+				name: null,
+				params: params,
+				restParam: null,
+				useObjectParams: false,
+				returnType: returnType,
+				body: body,
+				isArrow: true
+			};
+		} catch (e) {
+			this.pos = startPos;
+			return null;
+		}
+	}
 
     // ========== ПРОВЕРКА СТРЕЛОЧНОЙ ФУНКЦИИ ==========
     isArrowFunction() {
-        const startPos = this.saveState();
-        try {
-            this.expect('LPAREN');
-            while (!this.peekType('RPAREN')) {
-                if (this.peekType('IDENTIFIER')) {
-                    this.advance();
-                    if (this.match('COLON')) {
-                        this.expect('IDENTIFIER');
-                    }
-                } else {
-                    this.restoreState(startPos);
-                    return false;
-                }
-                if (!this.match('COMMA')) break;
-            }
-            this.expect('RPAREN');
-            const result = this.peekType('ARROW');
-            this.restoreState(startPos);
-            return result;
-        } catch (e) {
-            this.restoreState(startPos);
-            return false;
-        }
-    }
+		const startPos = this.pos;
+		try {
+			// Проверяем, что начинается с '('
+			if (!this.peekType('LPAREN')) {
+				this.pos = startPos;
+				return false;
+			}
+			this.advance(); // пропускаем '('
+			
+			// Пропускаем параметры (без парсинга типов)
+			let depth = 1;
+			while (depth > 0 && !this.isEnd()) {
+				const token = this.peek();
+				if (token.type === 'LPAREN') depth++;
+				if (token.type === 'RPAREN') depth--;
+				if (depth === 0) break;
+				this.advance();
+			}
+			
+			// Если не нашли ')' — не стрелочная функция
+			if (!this.peekType('RPAREN')) {
+				this.pos = startPos;
+				return false;
+			}
+			this.advance(); // пропускаем ')'
+			
+			// Пропускаем пробелы и проверяем '=>'
+			while (this.peekType('COMMENT') || this.peekType('SPACE')) {
+				this.advance();
+			}
+			
+			const result = this.peekType('ARROW') || this.peekType('RETURN_ARROW');
+			this.pos = startPos;
+			return result;
+		} catch (e) {
+			this.pos = startPos;
+			return false;
+		}
+	}
 
-    // ========== ПАРСИНГ БЛОКА ==========
-    parseBlock() {
-        this.expect('LBRACE');
-        const statements = [];
-
-        while (!this.peekType('RBRACE')) {
-            this.skipComments();
-            if (this.peekType('RBRACE')) break;
-            // Здесь будет вызов парсера утверждений
-            // Пока просто заглушка
-            this.error('Блоки пока не поддерживаются');
-        }
-
-        this.expect('RBRACE');
-        return {
-            type: 'BlockStatement',
-            body: statements
-        };
-    }
+	// ========== ПАРСИНГ БЛОКА ==========
+	parseBlock() {
+		// Используем StatementParser для парсинга блока
+		const statementParser = new StatementParser(this.tokens);
+		statementParser.pos = this.pos;
+		const block = statementParser.parseBlock();
+		this.pos = statementParser.pos;
+		return block;
+	}
 }

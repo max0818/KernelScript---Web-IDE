@@ -163,7 +163,7 @@ fn name(args) -> type {
 
 # Arrow function
 
-var name: function = (args) -> type => {
+var name: function = fn(args) -> type => {
     ...
     return value
     ...

@@ -18,7 +18,8 @@ class StatementParser extends BaseParser {
         console.log('=== НАЧАЛО ПАРСИНГА ===');
         const body = [];
         let stmtCount = 0;
-        while (!this.isEnd()) {
+		let steps = 0;
+        while (!this.isEnd() && steps < 100) {
             this.skipComments();
             if (this.isEnd()) break;
             stmtCount++;
@@ -28,6 +29,7 @@ class StatementParser extends BaseParser {
                 console.log(`[УТВЕРЖДЕНИЕ] Тип: ${stmt.type}`);
                 body.push(stmt);
             }
+			steps++;
         }
         console.log(`\n=== ПАРСИНГ ЗАВЕРШЁН (${body.length} утверждений) ===`);
         return {
@@ -129,42 +131,43 @@ class StatementParser extends BaseParser {
 
     // ========== ПЕРЕМЕННАЯ ==========
     parseVariable() {
-        this.log('parseVariable: начало');
-        const kind = this.advance().value;
-        this.log(`parseVariable: kind = "${kind}"`);
-        
-        const name = this.expect('IDENTIFIER').value;
-        this.log(`parseVariable: name = "${name}"`);
+		this.log('parseVariable: начало');
+		const kind = this.advance().value;
+		this.log(`parseVariable: kind = "${kind}"`);
 
-        let varType = null;
-        if (this.match('COLON')) {
-            varType = this.expect('IDENTIFIER').value;
-            this.log(`parseVariable: varType = "${varType}"`);
-        }
+		const name = this.expect('IDENTIFIER').value;
+		this.log(`parseVariable: name = "${name}"`);
 
-        let value = null;
-        if (this.match('ASSIGN')) {
-            this.log('parseVariable: есть "=", парсим выражение');
-            // ⭐ СОЗДАЁМ НОВЫЙ ПАРСЕР С ТЕКУЩЕЙ ПОЗИЦИЕЙ
-            const exprParser = new ExpressionParser(this.tokens);
-            exprParser.pos = this.pos;
-            value = exprParser.parse();
-            this.pos = exprParser.pos;
-            this.log('parseVariable: значение =', value);
-        } else {
-            this.log('parseVariable: нет "=", value = null');
-        }
+		let varType = null;
+		if (this.match('COLON')) {
+			varType = this.expect('IDENTIFIER').value;
+			this.log(`parseVariable: varType = "${varType}"`);
+		}
 
-        const result = {
-            type: 'VariableDeclaration',
-            kind: kind,
-            name: name,
-            varType: varType,
-            value: value
-        };
-        this.log('parseVariable: результат =', result);
-        return result;
-    }
+		let value = null;
+		if (this.match('ASSIGN')) {
+			this.log('parseVariable: есть "=", парсим выражение');
+
+			// Передаём управление ExpressionParser
+			const exprParser = new ExpressionParser(this.tokens);
+			exprParser.pos = this.pos;
+			value = exprParser.parse();
+			this.pos = exprParser.pos; // Обновляем позицию!
+			this.log('parseVariable: значение =', value);
+		} else {
+			this.log('parseVariable: нет "=", value = null');
+		}
+
+		const result = {
+			type: 'VariableDeclaration',
+			kind: kind,
+			name: name,
+			varType: varType,
+			value: value
+		};
+		this.log('parseVariable: результат =', result);
+		return result;
+	}
 
     // ========== БЛОК ==========
     parseBlock() {
@@ -187,11 +190,16 @@ class StatementParser extends BaseParser {
         };
     }
 
-    // ========== ЗАГЛУШКИ ==========
+    // ========== ФУНКЦИИ ==========
+	parseFunction() {
+		const functionParser = new FunctionParser(this.tokens);
+		functionParser.pos = this.pos;
+		const result = functionParser.parseFunction();
+		this.pos = functionParser.pos;
+		return result;
+	}
 
-    parseFunction() {
-        this.error('Функции будут реализованы в 4_Function.js');
-    }
+    // ========== ЗАГЛУШКИ ==========
 
     parseClass() {
         this.error('Классы будут реализованы в 5_Class.js');
@@ -229,18 +237,3 @@ class StatementParser extends BaseParser {
         this.error('Input будет реализован в 6_Control.js');
     }
 }
-
-// ========== ТЕСТ ==========
-const codeText = `
-    flag Console
-    var x: int = 10
-    var y = 20
-    print(x + y)
-`;
-
-const lexer = new KernelScriptLexer(codeText);
-const tokens = lexer.tokenize();
-const parser = new StatementParser(tokens);
-const ast = parser.parse();
-
-console.log(JSON.stringify(ast, null, 2));
