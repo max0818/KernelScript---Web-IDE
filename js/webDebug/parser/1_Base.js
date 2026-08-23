@@ -36,6 +36,11 @@ class BaseParser {
         return this.tokens[this.pos++] || null;
     }
 
+	// В 1_Base.js, после advance()
+	previous() {
+		return this.tokens[this.pos - 1] || null;
+	}
+
     // Перейти к следующему (алиас)
     next() {
         return this.advance();
