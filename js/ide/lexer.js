@@ -291,7 +291,8 @@ class KernelScriptLexer {
             '**': 'EXPONENT',
             '<<': 'SHIFT_LEFT',
             '>>': 'SHIFT_RIGHT',
-            '->': 'ARROW',
+            '->': 'RETURN_ARROW',
+            '=>': 'ARROW',
             '...': 'REST'
         };
 

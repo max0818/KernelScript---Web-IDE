@@ -148,7 +148,7 @@ class StatementParser extends BaseParser {
 		if (this.match('ASSIGN')) {
 			this.log('parseVariable: есть "=", парсим выражение');
 
-			// Передаём управление ExpressionParser
+			// ⭐ ПЕРЕДАЁМ УПРАВЛЕНИЕ ExpressionParser
 			const exprParser = new ExpressionParser(this.tokens);
 			exprParser.pos = this.pos;
 			value = exprParser.parse();

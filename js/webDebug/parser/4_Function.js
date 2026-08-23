@@ -37,50 +37,59 @@ class FunctionParser extends BaseParser {
 
     // ========== СТРЕЛОЧНАЯ ФУНКЦИЯ ==========
 	parseArrowFunction() {
-		const startPos = this.pos;
+		// fn уже съеден в parsePrimary()
+		this.expect('LPAREN');
+		const params = [];
 
-		try {
-			// 1. ОБЯЗАТЕЛЬНЫЕ КРУГЛЫЕ СКОБКИ
-			this.expect('LPAREN');
-			const { params, restParam, useObjectParams } = this.parseParams();
-			this.expect('RPAREN');
+		// Парсим параметры
+		if (!this.peekType('RPAREN')) {
+			while (true) {
+				this.skipComments();
+				if (this.peekType('RPAREN')) break;
 
-			// 2. ОПЦИОНАЛЬНЫЙ ТИП ВОЗВРАТА (ЧЕРЕЗ ->)
-			let returnType = null;
-			if (this.match('RETURN_ARROW') || this.match('ARROW')) {
-				// Если это '->', то парсим тип
-				if (this.peekType('IDENTIFIER')) {
-					returnType = this.expect('IDENTIFIER').value;
+				const paramName = this.expect('IDENTIFIER').value;
+				let paramType = null;
+
+				if (this.match('COLON')) {
+					paramType = this.expect('IDENTIFIER').value;
 				}
-			} else {
-				// Если нет ни '->', ни '=>' — это не стрелочная функция
-				this.pos = startPos;
-				return null;
+
+				params.push({ name: paramName, type: paramType });
+
+				if (!this.match('COMMA')) break;
 			}
-
-			// 3. ОБЯЗАТЕЛЬНЫЙ ЗНАК '=>'
-			if (!this.match('ARROW')) {
-				this.pos = startPos;
-				return null;
-			}
-
-			// 4. ОБЯЗАТЕЛЬНЫЕ ФИГУРНЫЕ СКОБКИ ДЛЯ ТЕЛА
-			const body = this.parseBlock(); // Всегда парсим блок!
-
-			return {
-				type: 'FunctionDeclaration',
-				name: null,
-				params: params,
-				restParam: restParam,
-				useObjectParams: useObjectParams,
-				returnType: returnType,
-				body: body,
-				isArrow: true
-			};
-		} catch (e) {
-			this.pos = startPos;
-			return null;
 		}
+
+		this.expect('RPAREN');
+
+		// Проверяем '->' (тип возврата) — опционально
+		let returnType = null;
+		if (this.match('RETURN_ARROW')) {
+			if (this.peekType('IDENTIFIER')) {
+				returnType = this.expect('IDENTIFIER').value;
+			} else {
+				this.error('После "->" должен быть указан тип');
+			}
+		}
+
+		// Проверяем '=>' (обязательно!)
+		if (!this.match('ARROW')) {
+			this.error('Ожидается "=>" для стрелочной функции');
+		}
+
+		// Парсим тело (блок)
+		const body = this.parseBlock();
+
+		return {
+			type: 'FunctionDeclaration',
+			name: null,
+			params: params,
+			restParam: null,
+			useObjectParams: false,
+			returnType: returnType,
+			body: body,
+			isArrow: true
+		};
 	}
 
     // ========== ПАРСИНГ ПАРАМЕТРОВ ==========
@@ -159,8 +168,8 @@ class FunctionParser extends BaseParser {
 }
 
 const codeText = `
-    var add = (a: int, b: int) -> int => {
-        return a + b
+    var add = fn(a: int, b: int) -> int => {
+        a + b
     }
 `;
 
