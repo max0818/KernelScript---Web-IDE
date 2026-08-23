@@ -16,7 +16,7 @@ class FunctionParser extends BaseParser {
 		const { params, restParam, useObjectParams } = this.parseParams();
 		this.expect('RPAREN');
 
-		let returnType = null;
+		let returnType = 'any';
 		// ⭐ Проверяем '->' (RETURN_ARROW)
 		if (this.match('RETURN_ARROW')) {
 			if (this.peekType('IDENTIFIER')) {
@@ -40,63 +40,6 @@ class FunctionParser extends BaseParser {
 			isArrow: false
 		};
 	}
-/*
-    // ========== СТРЕЛОЧНАЯ ФУНКЦИЯ ==========
-	parseArrowFunction() {
-		// fn уже съеден в parsePrimary()
-		this.expect('LPAREN');
-		const params = [];
-
-		// Парсим параметры
-		if (!this.peekType('RPAREN')) {
-			while (true) {
-				this.skipComments();
-				if (this.peekType('RPAREN')) break;
-
-				const paramName = this.expect('IDENTIFIER').value;
-				let paramType = null;
-
-				if (this.match('COLON')) {
-					paramType = this.expect('IDENTIFIER').value;
-				}
-
-				params.push({ name: paramName, type: paramType });
-
-				if (!this.match('COMMA')) break;
-			}
-		}
-
-		this.expect('RPAREN');
-
-		// Проверяем '->' (тип возврата) — опционально
-		let returnType = null;
-		if (this.match('RETURN_ARROW')) {
-			if (this.peekType('IDENTIFIER')) {
-				returnType = this.expect('IDENTIFIER').value;
-			} else {
-				this.error('После "->" должен быть указан тип');
-			}
-		}
-
-		// Проверяем '=>' (обязательно!)
-		if (!this.match('ARROW')) {
-			this.error('Ожидается "=>" для стрелочной функции');
-		}
-
-		// Парсим тело (блок)
-		const body = this.parseBlock();
-
-		return {
-			type: 'FunctionDeclaration',
-			name: null,
-			params: params,
-			restParam: null,
-			useObjectParams: false,
-			returnType: returnType,
-			body: body,
-			isArrow: true
-		};
-	}*/
 
     // ========== ПАРСИНГ ПАРАМЕТРОВ ==========
     parseParams() {
@@ -113,27 +56,28 @@ class FunctionParser extends BaseParser {
             while (true) {
                 if (this.match('REST')) {
                     const name = this.expect('IDENTIFIER').value;
-                    let type = null;
+                    let type = 'any';
                     if (this.match('COLON')) {
-                        type = this.expect('IDENTIFIER').value;
+						type = this.expect('IDENTIFIER').value;
                     }
                     restParam = { name, type: type || 'array' };
                     if (this.match('COMMA')) continue;
                     break;
                 }
-
+				
                 const name = this.expect('IDENTIFIER').value;
-                let type = null;
+                let type = 'any';
                 let defaultValue = null;
-
+				
                 if (this.match('COLON')) {
-                    type = this.expect('IDENTIFIER').value;
+					type = this.expect('IDENTIFIER').value;
                 }
 
                 if (this.match('ASSIGN')) {
                     defaultValue = this.expressionParser.parse();
                 }
 
+				console.error('Тип: ' + type);
                 params.push({ name, type, default: defaultValue });
 
                 if (!this.match('COMMA')) break;
@@ -174,7 +118,7 @@ class FunctionParser extends BaseParser {
 }
 
 const codeText = `
-    var add = fn(a: int, b: int) -> int => {
+    var add = fn(a, b) => {
         return a + b
     }
 `;

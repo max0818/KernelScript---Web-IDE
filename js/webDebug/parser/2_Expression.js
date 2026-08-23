@@ -246,7 +246,7 @@ class ExpressionParser extends BaseParser {
 				if (this.peekType('RPAREN')) break;
 
 				const paramName = this.expect('IDENTIFIER').value;
-				let paramType = null;
+				let paramType = 'any';
 
 				if (this.match('COLON')) {
 					paramType = this.expect('IDENTIFIER').value;
@@ -261,7 +261,7 @@ class ExpressionParser extends BaseParser {
 		this.expect('RPAREN');
 
 		// ⭐ Проверяем '->' (тип возврата) — опционально
-		let returnType = null;
+		let returnType = 'any';
 		if (this.match('RETURN_ARROW')) {
 			if (this.peekType('IDENTIFIER')) {
 				returnType = this.expect('IDENTIFIER').value;

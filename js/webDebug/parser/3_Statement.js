@@ -99,12 +99,7 @@ class StatementParser extends BaseParser {
         if (token.type === 'INPUT') {
             this.log('→ INPUT');
             return this.parseInput();
-        }/*
-
-        if (token.type === 'LBRACE') {
-            this.log('→ LBRACE (блок)');
-            return this.parseBlock();
-        }*/
+        }
 
         this.log('→ ВЫРАЖЕНИЕ (ExpressionParser)');
         const exprParser = new ExpressionParser(this.tokens);
@@ -138,7 +133,7 @@ class StatementParser extends BaseParser {
 		const name = this.expect('IDENTIFIER').value;
 		this.log(`parseVariable: name = "${name}"`);
 
-		let varType = null;
+		let varType = 'any';
 		if (this.match('COLON')) {
 			varType = this.expect('IDENTIFIER').value;
 			this.log(`parseVariable: varType = "${varType}"`);
