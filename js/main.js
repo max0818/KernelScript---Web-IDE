@@ -72,7 +72,7 @@ downloadBtn.onclick = () => {
 	const blob = new Blob([code.value], {type: 'text/plain;charset=utf-8'});
 	const link = document.createElement('a');
 	link.href = URL.createObjectURL(blob);
-	link.download = 'Code File.ks';
+	link.download = 'code.ks';
 	link.click();
 	URL.revokeObjectURL(link.href);
 };
