@@ -28,7 +28,7 @@ class StatementParser extends BaseParser {
         if (token.type === 'FN' && this.peekNext()?.type === 'IDENTIFIER') {
             const functionParser = new FunctionParser();
             return functionParser.parseFunction();
-        }/*
+        }
 
         // === КЛАССЫ ===
         if (token.type === 'CLASS') {
@@ -37,10 +37,10 @@ class StatementParser extends BaseParser {
         }
 
         // === УПРАВЛЕНИЕ ===
-        if (['IF', 'ELIF', 'ELSE', 'MATCH', 'WHILE', 'FOR', 'RETURN', 'BREAK', 'PRINT', 'INPUT'].includes(token.type)) {
+        if (['IF', 'ELIF', 'ELSE', 'MATCH', 'WHILE', 'FOR', 'RETURN', 'BREAK'].includes(token.type)) {
             const controlParser = new ControlParser();
             return controlParser.parseControl();
-        }*/
+        }
 
 		// ⭐ RETURN — КЛЮЧЕВОЕ СЛОВО ЯЗЫКА
 		if (token.type === 'RETURN') {

@@ -90,7 +90,7 @@ class TokensAssembler extends BaseParser {
         }
         
         // === УПРАВЛЕНИЕ ===
-        if (['IF', 'MATCH', 'WHILE', 'FOR', 'RETURN', 'BREAK', 'PRINT', 'INPUT'].includes(token.type)) {
+        if (['IF', 'MATCH', 'WHILE', 'FOR', 'RETURN', 'BREAK'].includes(token.type)) {
             const parser = new ControlParser();
             return parser.parseControl();
         }
@@ -106,4 +106,57 @@ class TokensAssembler extends BaseParser {
 }
 
 
-//
+// ========== ТЕСТОВЫЙ ЗАПУСК ПАРСЕРА ==========
+
+function testParse(code) {
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log('📝 ИСХОДНЫЙ КОД:');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log(code);
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    
+    try {
+        // Создаём парсер
+        const assembler = new TokensAssembler(code);
+        const ast = assembler.parse();
+        
+        console.log('✅ ПАРСИНГ УСПЕШЕН!');
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        console.log('📦 AST:');
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        console.log(JSON.stringify(ast, null, 2));
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        console.log(`📊 Количество утверждений: ${ast.body.length}`);
+        
+        return ast;
+    } catch (error) {
+        console.log('❌ ОШИБКА ПАРСИНГА:');
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        console.log(error.message);
+        console.log(error.stack);
+        return null;
+    }
+}
+
+// ========== ЗАПУСК ==========
+
+console.log('🧪 ТЕСТИРОВАНИЕ ПАРСЕРА KERNELSCRIPT');
+console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
+
+// Или введи свой код:
+const myCode = `
+flag Console # Добавляет print, input, clear
+flag Math # Добавляет методы и константы для арифметики
+flag Typing # Делает обязательным указание типом
+
+var circleArea: function = fn(r: float) -> float => {
+	return Math.PI * r ** 2.7
+}
+
+var radius: float = 5.6
+var area: float = circleArea(radius)
+
+print("Площадь круга: " + area)
+`;
+
+testParse(myCode);
