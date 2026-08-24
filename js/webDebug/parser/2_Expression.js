@@ -306,7 +306,7 @@ class ExpressionParser extends BaseParser {
 				return node;
 			}
 
-			// ⭐ Доступ к свойству (obj.prop) или элементу массива (arr[0])
+			// Доступ к свойству (obj.prop) или элементу массива (arr[0])
 			if (this.peekType('DOT') || this.peekType('LBRACKET')) {
 				const node = this.parseMember(name);
 				if (this.peekType('QUESTION')) {
@@ -315,7 +315,35 @@ class ExpressionParser extends BaseParser {
 				return node;
 			}
 
-			// this
+			// ⭐ ПОСТФИКСНЫЙ ++ И --
+			if (this.peekType('INCREMENT')) {
+				this.advance();
+				const node = {
+					type: 'UpdateExpression',
+					operator: '++',
+					argument: { type: 'Identifier', name: name },
+					prefix: false
+				};
+				if (this.peekType('QUESTION')) {
+					return this.parseTernary(node);
+				}
+				return node;
+			}
+			if (this.peekType('DECREMENT')) {
+				this.advance();
+				const node = {
+					type: 'UpdateExpression',
+					operator: '--',
+					argument: { type: 'Identifier', name: name },
+					prefix: false
+				};
+				if (this.peekType('QUESTION')) {
+					return this.parseTernary(node);
+				}
+				return node;
+			}
+
+			// this (если вдруг)
 			if (name === 'this') {
 				const node = { type: 'ThisExpression' };
 				if (this.peekType('QUESTION')) {

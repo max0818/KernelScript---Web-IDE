@@ -10,95 +10,97 @@ class ClassParser extends BaseParser {
 
     // ========== ПАРСИНГ КЛАССА ==========
     parseClass() {
-        this.expect('CLASS');
-        const name = this.expect('IDENTIFIER').value;
-        
-        let superClass = null;
-        if (this.match('EXTENDS')) {
-            superClass = this.expect('IDENTIFIER').value;
-        }
+		this.expect('CLASS');
+		const name = this.expect('IDENTIFIER').value;
+		
+		let superClass = null;
+		if (this.match('EXTENDS')) {
+			superClass = this.expect('IDENTIFIER').value;
+		}
 
-        this.expect('LBRACE');
-        
-        const properties = [];
-        const staticProperties = [];
-        const methods = [];
-        let constructor = null;
+		this.expect('LBRACE');
+		
+		const properties = [];
+		const staticProperties = [];
+		const methods = [];
+		let constructor = null;
 
-        while (!this.peekType('RBRACE')) {
-            this.skipComments();
-            if (this.peekType('RBRACE')) break;
+		while (!this.peekType('RBRACE')) {
+			this.skipComments();
+			if (this.peekType('RBRACE')) break;
 
-            // ⭐ STATIC
-            let isStatic = false;
-            if (this.match('STATIC')) {
-                isStatic = true;
-            }
+			// ⭐ STATIC
+			let isStatic = false;
+			if (this.match('STATIC')) {
+				isStatic = true;
+			}
 
-            // ⭐ PRIVATE (только для полей и методов, НЕ для конструктора)
-            let isPrivate = false;
-            if (this.match('PRIVATE')) {
-                isPrivate = true;
-            }
+			// ⭐ PRIVATE
+			let isPrivate = false;
+			if (this.match('PRIVATE')) {
+				isPrivate = true;
+			}
 
-            // ⭐ КОНСТРУКТОР — ПРОВЕРЯЕМ ПЕРВЫМ!
-            if (this.peekType('INIT')) {
-                if (constructor) {
-                    this.error('Класс может иметь только один конструктор');
-                }
-                // Сбрасываем флаги, если они были установлены
-                if (isStatic) {
-                    this.error('Конструктор не может быть статическим');
-                }
-                if (isPrivate) {
-                    this.error('Конструктор не может быть приватным');
-                }
-                constructor = this.parseMethod('init', false, false);
-                continue;
-            }
+			// ⭐ КОНСТРУКТОР
+			if (this.peekType('INIT')) {
+				if (constructor) {
+					this.error('Класс может иметь только один конструктор');
+				}
+				if (isStatic) {
+					this.error('Конструктор не может быть статическим');
+				}
+				if (isPrivate) {
+					this.error('Конструктор не может быть приватным');
+				}
+				constructor = this.parseMethod('init', false, false);
+				this.match('SEMICOLON');  // ← опционально
+				continue;
+			}
 
-            // ⭐ МЕТОДЫ (могут иметь static и private)
-            if (this.peekType('IDENTIFIER')) {
-                const token = this.peek();
-                const methodName = token.value;
-                
-                if (this.peekNext()?.type === 'LPAREN') {
-                    const method = this.parseMethod(methodName, isStatic, isPrivate);
-                    if (isStatic) {
-                        staticProperties.push(method);
-                    } else {
-                        methods.push(method);
-                    }
-                    continue;
-                }
-            }
+			// ⭐ МЕТОДЫ
+			if (this.peekType('IDENTIFIER')) {
+				const token = this.peek();
+				const methodName = token.value;
+				
+				if (this.peekNext()?.type === 'LPAREN') {
+					const method = this.parseMethod(methodName, isStatic, isPrivate);
+					if (isStatic) {
+						staticProperties.push(method);
+					} else {
+						methods.push(method);
+					}
+					this.match('SEMICOLON');
+					continue;
+				}
+			}
 
-            // ⭐ ПОЛЯ (могут иметь static и private)
-            if (this.peekType('IDENTIFIER')) {
-                const field = this.parseField(isStatic, isPrivate);
-                if (isStatic) {
-                    staticProperties.push(field);
-                } else {
-                    properties.push(field);
-                }
-                continue;
-            }
+			// ⭐ ПОЛЯ
+			if (this.peekType('IDENTIFIER')) {
+				const field = this.parseField(isStatic, isPrivate);
+				if (isStatic) {
+					staticProperties.push(field);
+				} else {
+					properties.push(field);
+				}
+				this.match('SEMICOLON');
+				continue;
+			}
 
-            this.error(`Неожиданный токен в классе: ${this.peek().type}`);
-        }
+			this.error(`Неожиданный токен в классе: ${this.peek().type}`);
+		}
 
-        this.expect('RBRACE');
+		this.expect('RBRACE');
 
-        return {
-            type: 'ClassDeclaration',
-            name: name,
-            superClass: superClass,
-            properties: properties,
-            staticProperties: staticProperties,
-            methods: methods,
-            constructor: constructor
-        };
-    }
+		return {
+			type: 'ClassDeclaration',
+			name: name,
+			superClass: superClass,
+			properties: properties,
+			staticProperties: staticProperties,
+			methods: methods,
+			constructor: constructor
+		};
+	}
 
     // ========== ПАРСИНГ ПОЛЯ ==========
     parseField(isStatic = false, isPrivate = false) {
