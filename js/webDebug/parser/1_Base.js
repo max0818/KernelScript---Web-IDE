@@ -1,165 +1,162 @@
-// Базовый класс парсера — фундамент для всех остальных
-class BaseParser {
-    constructor(tokens) {
-        this.tokens = tokens;
-        this.pos = 0;
+// 1_Base.js — ФУНДАМЕНТ
+
+// ========== МЕНЕДЖЕР ПОЗИЦИИ (Синглтон) ==========
+
+class PositionManager {
+    // ⭐ СТАТИЧЕСКИЕ ПОЛЯ (общие для всех)
+    static tokens = [];
+    static pos = 0;
+    
+    // ⭐ ИНИЦИАЛИЗАЦИЯ
+    static init(tokens) {
+        PositionManager.clear(); // ← сначала очищаем!
+        PositionManager.tokens = tokens;
+        PositionManager.pos = 0;
     }
-
-    // ========== ПРОСМОТР ТОКЕНОВ ==========
-
-    // Текущий токен
-    peek() {
-        return this.tokens[this.pos] || null;
+    
+    // ⭐ ОЧИСТКА (освобождаем память)
+    static clear() {
+        PositionManager.tokens = [];
+        PositionManager.pos = 0;
     }
-
-    // Следующий токен (без сдвига)
-    peekNext() {
-        return this.tokens[this.pos + 1] || null;
+    
+    // ⭐ ПРОВЕРКА, ИНИЦИАЛИЗИРОВАН ЛИ МЕНЕДЖЕР
+    static isInitialized() {
+        return PositionManager.tokens.length > 0;
     }
-
-    // Проверка типа текущего токена
-    peekType(type) {
-        const token = this.peek();
+    
+    // ⭐ СТАТИСТИКА (для отладки)
+    static getStats() {
+        return {
+            totalTokens: PositionManager.tokens.length,
+            currentPos: PositionManager.pos,
+            remaining: PositionManager.tokens.length - PositionManager.pos
+        };
+    }
+    
+    // ========== ОСТАЛЬНЫЕ МЕТОДЫ (без изменений) ==========
+    
+    static peek() {
+        return PositionManager.tokens[PositionManager.pos] || null;
+    }
+    
+    static peekNext() {
+        return PositionManager.tokens[PositionManager.pos + 1] || null;
+    }
+    
+    static peekType(type) {
+        const token = PositionManager.peek();
         return token ? token.type === type : false;
     }
-
-    // Проверка значения текущего токена
-    peekValue(value) {
-        const token = this.peek();
+    
+    static peekValue(value) {
+        const token = PositionManager.peek();
         return token ? token.value === value : false;
     }
-
-    // ========== ДВИЖЕНИЕ ПО ТОКЕНАМ ==========
-
-    // Перейти к следующему токену (вернуть текущий)
-    advance() {
-        return this.tokens[this.pos++] || null;
+    
+    static advance() {
+        return PositionManager.tokens[PositionManager.pos++] || null;
     }
-
-	// В 1_Base.js, после advance()
-	previous() {
-		return this.tokens[this.pos - 1] || null;
-	}
-
-    // Перейти к следующему (алиас)
-    next() {
-        return this.advance();
+    
+    static previous() {
+        return PositionManager.tokens[PositionManager.pos - 1] || null;
     }
-
-    // ========== ПРОВЕРКИ С ПОТРЕБЛЕНИЕМ ==========
-
-    // Если текущий токен нужного типа — съесть его и вернуть
-    match(type) {
-        if (this.peekType(type)) {
-            return this.advance();
+    
+    static match(type) {
+        if (PositionManager.peekType(type)) {
+            return PositionManager.advance();
         }
         return null;
     }
-
-    // Если текущий токен нужного значения — съесть его и вернуть
-    matchValue(value) {
-        if (this.peekValue(value)) {
-            return this.advance();
+    
+    static matchValue(value) {
+        if (PositionManager.peekValue(value)) {
+            return PositionManager.advance();
         }
         return null;
     }
-
-    // Ожидать токен определённого типа (если нет — ошибка)
-    expect(type, message = '') {
-        const token = this.peek();
+    
+    static expect(type, msg = '') {
+        const token = PositionManager.peek();
         if (!token || token.type !== type) {
-            const line = token?.line || '?';
-            const col = token?.column || '?';
-            throw new Error(
-                message ||
-                `Ожидался '${type}', получен '${token?.type || 'EOF'}' на строке ${line}, колонке ${col}`
-            );
+            const pos = token ? `${token.line}:${token.column}` : 'EOF';
+            throw new Error(msg || `Ожидался '${type}', получен '${token?.type || 'EOF'}' в ${pos}`);
         }
-        return this.advance();
+        return PositionManager.advance();
     }
-
-    // Ожидать токен определённого значения (если нет — ошибка)
-    expectValue(value, message = '') {
-        const token = this.peek();
+    
+    static expectValue(value, msg = '') {
+        const token = PositionManager.peek();
         if (!token || token.value !== value) {
-            const line = token?.line || '?';
-            const col = token?.column || '?';
-            throw new Error(
-                message ||
-                `Ожидалось '${value}', получено '${token?.value || 'EOF'}' на строке ${line}, колонке ${col}`
-            );
+            const pos = token ? `${token.line}:${token.column}` : 'EOF';
+            throw new Error(msg || `Ожидалось '${value}', получено '${token?.value || 'EOF'}' в ${pos}`);
         }
-        return this.advance();
+        return PositionManager.advance();
     }
-
-    // ========== ПРОПУСК ==========
-
-    // Пропустить комментарии (и другие ненужные токены)
-    skipComments() {
-        while (this.peekType('COMMENT')) {
-            this.advance();
+    
+    static skipComments() {
+        while (PositionManager.peekType('COMMENT')) {
+            PositionManager.advance();
         }
     }
-
-    // Пропустить комментарии и переносы строк (если они не важны)
-    skipWhitespace() {
-        while (this.peekType('COMMENT') || this.peekType('NEWLINE')) {
-            this.advance();
-        }
+    
+    static isEnd() {
+        return PositionManager.peekType('EOF');
     }
-
-    // ========== ПОЗИЦИЯ ==========
-
-    // Получить текущую позицию (для ошибок)
-    getPosition() {
-        const token = this.peek();
-        return token
-            ? { line: token.line, column: token.column }
-            : { line: '?', column: '?' };
+    
+    static getPosition() {
+        const token = PositionManager.peek();
+        return token ? { line: token.line, column: token.column } : { line: '?', column: '?' };
     }
-
-    // ========== ОШИБКИ ==========
-
-    // Выбросить ошибку с позицией
-    error(message) {
-        const pos = this.getPosition();
-        throw new Error(`[${pos.line}:${pos.column}] ${message}`);
+    
+    static error(msg) {
+        const pos = PositionManager.getPosition();
+        throw new Error(`[${pos.line}:${pos.column}] ${msg}`);
     }
-
-    // ========== ПРОВЕРКА КОНЦА ==========
-
-    // Проверить, закончились ли токены
-    isEnd() {
-        return this.peekType('EOF');
+    
+    static saveState() {
+        return PositionManager.pos;
     }
-
-    // ========== СОСТОЯНИЕ ==========
-
-    // Сохранить текущую позицию (для отката)
-    saveState() {
-        return this.pos;
+    
+    static restoreState(pos) {
+        PositionManager.pos = pos;
     }
-
-    // Восстановить позицию (откат)
-    restoreState(pos) {
-        this.pos = pos;
+    
+    // ⭐ ДОПОЛНИТЕЛЬНО: для удобства
+    static get currentToken() {
+        return PositionManager.peek();
     }
-
-    // ========== УТИЛИТЫ ==========
-
-    // Проверить, является ли токен оператором присвоения
-    isAssignmentOperator() {
-        const token = this.peek();
-        if (!token) return false;
-        const ops = ['ASSIGN', 'PLUS_ASSIGN', 'MINUS_ASSIGN', 'MULTIPLY_ASSIGN', 'DIVIDE_ASSIGN'];
-        return ops.includes(token.type);
+    
+    static get nextToken() {
+        return PositionManager.peekNext();
     }
-
-    // Проверить, является ли токен оператором сравнения
-    isComparisonOperator() {
-        const token = this.peek();
-        if (!token) return false;
-        const ops = ['EQUALS', 'NOT_EQUALS', 'LESS', 'GREATER', 'LESS_EQUAL', 'GREATER_EQUAL'];
-        return ops.includes(token.type);
+    
+    static get isAtEnd() {
+        return PositionManager.isEnd();
     }
+}
+
+// ========== БАЗОВЫЙ ПАРСЕР ==========
+
+class BaseParser {
+    get pos() { return PositionManager.pos; }
+    set pos(value) { PositionManager.pos = value; }
+    get tokens() { return PositionManager.tokens; }
+    
+    peek() { return PositionManager.peek(); }
+    peekNext() { return PositionManager.peekNext(); }
+    peekType(type) { return PositionManager.peekType(type); }
+    peekValue(value) { return PositionManager.peekValue(value); }
+    advance() { return PositionManager.advance(); }
+    previous() { return PositionManager.previous(); }
+    match(type) { return PositionManager.match(type); }
+    matchValue(value) { return PositionManager.matchValue(value); }
+    expect(type, msg) { return PositionManager.expect(type, msg); }
+    expectValue(value, msg) { return PositionManager.expectValue(value, msg); }
+    skipComments() { return PositionManager.skipComments(); }
+    isEnd() { return PositionManager.isEnd(); }
+    getPosition() { return PositionManager.getPosition(); }
+    error(msg) { return PositionManager.error(msg); }
+    saveState() { return PositionManager.saveState(); }
+    restoreState(pos) { return PositionManager.restoreState(pos); }
 }

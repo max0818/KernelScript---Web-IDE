@@ -1,0 +1,109 @@
+// 7_Assembler.js — ГЛАВНЫЙ МОДУЛЬ
+
+class TokensAssembler extends BaseParser {
+    constructor(code) {
+        super();
+
+		// ⭐ ВСЕГДА ОЧИЩАЕМ ПЕРЕД НОВЫМ ПАРСИНГОМ
+        PositionManager.clear();
+        
+        // ⭐ Токенизируем код
+        const lexer = new KernelScriptLexer(code);
+        const tokens = lexer.tokenize();
+        
+        // ⭐ ИНИЦИАЛИЗИРУЕМ PositionManager (с автоматической очисткой)
+        PositionManager.init(tokens);
+    }
+    
+    parse() {
+        const body = [];
+        
+        while (!this.isEnd()) {
+            this.skipComments();
+            if (this.isEnd()) break;
+            
+            const stmt = this.parseTopLevel();
+            if (stmt) body.push(stmt);
+        }
+        
+        // ⭐ ПОСЛЕ ПАРСИНГА — ОЧИЩАЕМ!
+        this.cleanup();
+        
+        return {
+            type: 'Program',
+            body: body
+        };
+    }
+    
+    // ⭐ МЕТОД ОЧИСТКИ
+    cleanup() {
+        // Очищаем PositionManager
+        PositionManager.clear();
+        
+        // Опционально: можно добавить логирование
+        if (this.debug) {
+            console.log('🧹 PositionManager очищен');
+        }
+    }
+    
+    // ⭐ ОСТАЛЬНЫЕ МЕТОДЫ (без изменений)
+    
+    parseTopLevel() {
+        this.skipComments();
+        const token = this.peek();
+        
+        if (!token) return null;
+        
+        // === ФЛАГИ ===
+        if (token.type === 'FLAG') {
+            this.advance();
+            const name = this.expect('IDENTIFIER').value;
+            return { type: 'FlagDeclaration', name: name };
+        }
+        
+        // === ПЕРЕМЕННЫЕ ===
+        if (token.type === 'VAR' || token.type === 'CONST') {
+            const parser = new StatementParser();
+            return parser.parseVariable();
+        }
+        
+        // === ФУНКЦИИ (ОБЫЧНЫЕ) ===
+        if (token.type === 'FN' && this.peekNext()?.type === 'IDENTIFIER') {
+            const parser = new FunctionParser();
+            return parser.parseFunction();
+        }
+        
+        // === ФУНКЦИИ (СТРЕЛОЧНЫЕ) ===
+        if (token.type === 'FN') {
+            const parser = new ExpressionParser();
+            const expr = parser.parse();
+            return {
+                type: 'ExpressionStatement',
+                expression: expr
+            };
+        }
+        
+        // === КЛАССЫ ===
+        if (token.type === 'CLASS') {
+            const parser = new ClassParser();
+            return parser.parseClass();
+        }
+        
+        // === УПРАВЛЕНИЕ ===
+        if (['IF', 'MATCH', 'WHILE', 'FOR', 'RETURN', 'BREAK', 'PRINT', 'INPUT'].includes(token.type)) {
+            const parser = new ControlParser();
+            return parser.parseControl();
+        }
+        
+        // === ВЫРАЖЕНИЕ ===
+        const parser = new ExpressionParser();
+        const expr = parser.parse();
+        return {
+            type: 'ExpressionStatement',
+            expression: expr
+        };
+    }
+}
+
+
+

@@ -342,7 +342,8 @@ class KernelScriptLexer {
                 ':': 'COLON',
                 ';': 'SEMICOLON',
                 ',': 'COMMA',
-                '.': 'DOT'
+                '.': 'DOT',
+				'?': 'QUESTION'
             };
 
             type = singleCharOperators[this.currentChar] || 'UNKNOWN';
