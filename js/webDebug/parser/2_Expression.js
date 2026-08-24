@@ -114,11 +114,9 @@ class ExpressionParser extends BaseParser {
 
     // ========== УРОВЕНЬ 6: УНАРНЫЕ ОПЕРАТОРЫ ==========
     parseUnary() {
-        // -, not, ++, --
+        // -, not
         if (this.match('MINUS') ||
-            this.match('NOT') ||
-            this.match('INCREMENT') ||
-            this.match('DECREMENT')) {
+            this.match('NOT')) {
             const operator = this.previous().value;
             const operand = this.parseUnary();
             return {
@@ -249,6 +247,41 @@ class ExpressionParser extends BaseParser {
             }
             return node;
         }
+
+		// --- THIS ---
+		if (token.type === 'THIS') {
+			this.advance();
+			if (this.peekType('DOT') || this.peekType('LBRACKET')) {
+				return this.parseMember('this');
+			}
+			return { type: 'ThisExpression' };
+		}
+
+		// --- SUPER ---
+		if (token.type === 'SUPER') {
+			this.advance();
+			// Проверяем, не идёт ли вызов super()
+			if (this.peekType('LPAREN')) {
+				this.expect('LPAREN');
+				const args = [];
+				while (!this.peekType('RPAREN')) {
+					this.skipComments();
+					if (this.peekType('RPAREN')) break;
+					args.push(this.parse());
+					if (!this.match('COMMA')) break;
+				}
+				this.expect('RPAREN');
+				return {
+					type: 'SuperCallExpression',
+					arguments: args
+				};
+			}
+			const node = { type: 'SuperExpression' };
+			if (this.peekType('QUESTION')) {
+				return this.parseTernary(node);
+			}
+			return node;
+		}
 
         // --- ИДЕНТИФИКАТОРЫ ---
 		if (token.type === 'IDENTIFIER') {
@@ -487,10 +520,17 @@ class ExpressionParser extends BaseParser {
 
     // Парсинг доступа к свойству
     parseMember(name) {
-		let obj = {
-			type: 'Identifier',
-			name: name
-		};
+		let obj;
+
+		// ⭐ ПРОВЕРЯЕМ: если name === 'this' — создаём ThisExpression
+		if (name === 'this') {
+			obj = { type: 'ThisExpression' };
+		} else {
+			obj = {
+				type: 'Identifier',
+				name: name
+			};
+		}
 
 		while (this.peekType('DOT') || this.peekType('LBRACKET')) {
 			if (this.peekType('LBRACKET')) {
@@ -538,6 +578,24 @@ class ExpressionParser extends BaseParser {
 					computed: false
 				};
 			}
+		}
+
+		// ⭐ ПОСТФИКСНЫЙ INCREMENT/DECREMENT
+		if (this.match('INCREMENT')) {
+			return {
+				type: 'UpdateExpression',
+				operator: '++',
+				argument: obj,
+				prefix: false
+			};
+		}
+		if (this.match('DECREMENT')) {
+			return {
+				type: 'UpdateExpression',
+				operator: '--',
+				argument: obj,
+				prefix: false
+			};
 		}
 		
 		return obj;

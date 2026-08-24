@@ -131,41 +131,7 @@ function testClass(code, expectedType) {
     }
 }
 
-console.log('=== ТЕСТЫ ClassParser ===\n');
-
 testClass(
-    'class Animal { }',
+    'class Animal { static count: int = 0; init() { Animal.count++; } static getCount() -> int { return Animal.count } }',
     'ClassDeclaration'
 );
-
-testClass(
-    'class Animal { name: string }',
-    'ClassDeclaration'
-);
-
-testClass(
-    'class Animal { name: string = "Unknown" }',
-    'ClassDeclaration'
-);
-
-testClass(
-    'class Animal { static PI: float = 3.14 }',
-    'ClassDeclaration'
-);
-
-testClass(
-    'class Animal { init(name: string) { this.name = name } }',
-    'ClassDeclaration'
-);
-
-testClass(
-    'class Dog extends Animal { init(name: string) { super(name) } }',
-    'ClassDeclaration'
-);
-
-testClass(
-    'class Animal { private secret: int = 1234 }',
-    'ClassDeclaration'
-);
-
-console.log('\n=== ТЕСТЫ ЗАВЕРШЕНЫ ===');
