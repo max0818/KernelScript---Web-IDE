@@ -240,9 +240,6 @@ class KernelScriptLexer {
             'NaN': 'NAN',
             'Infinity': 'INFINITY',
             'flag': 'FLAG',
-            'print': 'PRINT',
-            'input': 'INPUT',
-            'clear': 'CLEAR',
             'and': 'AND',
             'or': 'OR',
             'not': 'NOT'

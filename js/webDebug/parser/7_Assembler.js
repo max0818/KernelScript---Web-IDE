@@ -104,3 +104,32 @@ class TokensAssembler extends BaseParser {
         };
     }
 }
+
+
+// Тестирование функций
+function testFunction(code, expectedType) {
+    console.log(`\n📝 Тест: "${code}"`);
+    console.log(`  Ожидается: ${expectedType}`);
+    
+    try {
+        const lexer = new KernelScriptLexer(code);
+        const tokens = lexer.tokenize();
+        PositionManager.init(tokens);
+        
+        // Парсим через StatementParser (он вызовет FunctionParser)
+        const parser = new StatementParser();
+        const result = parser.parseStatement();
+        
+        const success = result?.type === expectedType;
+        console.log(`  ✅ Результат: ${result?.type || 'null'} (${success ? 'OK' : 'FAIL'})`);
+        if (result) {
+            console.log(`  📦 AST:`, JSON.stringify(result, null, 2));
+        }
+        return result;
+    } catch (error) {
+        console.log(`  ❌ Ошибка: ${error.message}`);
+        return null;
+    } finally {
+        PositionManager.clear();
+    }
+}

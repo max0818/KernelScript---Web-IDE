@@ -396,30 +396,31 @@ class ExpressionParser extends BaseParser {
 
     // Парсинг стрелочной функции
     parseArrowFunction() {
-        this.expect('LPAREN');
-        const { params, restParam } = this.parseFunctionParams();
-        this.expect('RPAREN');
+		this.expect('LPAREN');
+		const { params, restParam } = this.parseFunctionParams();
+		this.expect('RPAREN');
 
-        // Опциональный тип возврата: -> int
-        let returnType = 'any';
-        if (this.match('RETURN_ARROW')) {
-            returnType = this.expect('IDENTIFIER').value;
-        }
+		let returnType = 'any';
+		if (this.match('RETURN_ARROW')) {
+			returnType = this.expect('IDENTIFIER').value;
+		}
 
-        this.expect('ARROW'); // =>
-        const body = this.parseBlock();
+		this.expect('ARROW');
+		
+		// ⭐ ИСПОЛЬЗУЕМ StatementParser ДЛЯ ПАРСИНГА БЛОКА
+		const statementParser = new StatementParser();
+		const body = statementParser.parseBlock();
 
-        return {
-            type: 'FunctionDeclaration',
-            name: null,
-            params: params,
-            restParam: restParam,
-            useObjectParams: false,
-            returnType: returnType,
-            body: body,
-            isArrow: true
-        };
-    }
+		return {
+			type: 'FunctionDeclaration',
+			name: null,
+			params: params,
+			restParam: restParam,
+			returnType: returnType,
+			body: body,
+			isArrow: true
+		};
+	}
 
     // Парсинг параметров функции
     parseFunctionParams() {
@@ -472,68 +473,6 @@ class ExpressionParser extends BaseParser {
         return { params, restParam };
     }
 
-    // Парсинг блока (использует StatementParser)
-    parseBlock() {
-		this.expect('LBRACE');
-		const statements = [];
-		
-		while (!this.peekType('RBRACE')) {
-			this.skipComments();
-			if (this.peekType('RBRACE')) break;
-			
-			// ⭐ ПРОВЕРЯЕМ НА RETURN
-			if (this.peekType('RETURN')) {
-				this.advance(); // съедаем return
-				let value = null;
-				// Проверяем, есть ли выражение после return
-				if (!this.peekType('RBRACE') && !this.peekType('SEMICOLON')) {
-					value = this.parse();
-				}
-				statements.push({
-					type: 'ReturnStatement',
-					value: value
-				});
-				this.match('SEMICOLON');
-				continue;
-			}
-			
-			// Всё остальное — выражение
-			const expr = this.parse();
-			statements.push({
-				type: 'ExpressionStatement',
-				expression: expr
-			});
-		}
-		
-		this.expect('RBRACE');
-		return {
-			type: 'BlockStatement',
-			body: statements
-		};
-	}
-
-	// Проверка, является ли начало блока (для стрелочных функций)
-	isBlockStart() {
-		const state = this.saveState();
-		try {
-			this.expect('LBRACE');
-			// Если после { идёт идентификатор с : — это объект
-			if (this.peekType('IDENTIFIER')) {
-				const name = this.peek().value;
-				this.advance();
-				if (this.peekType('COLON')) {
-					this.restoreState(state);
-					return false; // это объект
-				}
-			}
-			this.restoreState(state);
-			return true; // это блок
-		} catch (e) {
-			this.restoreState(state);
-			return false;
-		}
-	}
-
     // Парсинг вызова функции
     parseCall(name) {
         this.expect('LPAREN');
@@ -556,44 +495,57 @@ class ExpressionParser extends BaseParser {
 
     // Парсинг доступа к свойству
     parseMember(name) {
-        let obj = {
-            type: 'Identifier',
-            name: name
-        };
+		let obj = {
+			type: 'Identifier',
+			name: name
+		};
 
-        while (this.peekType('DOT')) {
-            this.advance();
-            const property = this.expect('IDENTIFIER').value;
-            
-            // Вызов метода: obj.method()
-            if (this.peekType('LPAREN')) {
-                this.expect('LPAREN');
-                const args = [];
-                while (!this.peekType('RPAREN')) {
-                    this.skipComments();
-                    if (this.peekType('RPAREN')) break;
-                    args.push(this.parse());
-                    if (!this.match('COMMA')) break;
-                }
-                this.expect('RPAREN');
-                return {
-                    type: 'MemberCallExpression',
-                    object: obj,
-                    property: property,
-                    arguments: args
-                };
-            }
-            
-            // Обычное свойство: obj.prop
-            obj = {
-                type: 'MemberExpression',
-                object: obj,
-                property: property
-            };
-        }
-        
-        return obj;
-    }
+		while (this.peekType('DOT') || this.peekType('LBRACKET')) {
+			if (this.peekType('LBRACKET')) {
+				// Доступ к элементу массива: args[0]
+				this.advance();
+				const index = this.parse();
+				this.expect('RBRACKET');
+				obj = {
+					type: 'MemberExpression',
+					object: obj,
+					property: index,
+					computed: true
+				};
+			} else if (this.peekType('DOT')) {
+				this.advance();
+				const property = this.expect('IDENTIFIER').value;
+				
+				if (this.peekType('LPAREN')) {
+					// Вызов метода: obj.method()
+					this.expect('LPAREN');
+					const args = [];
+					while (!this.peekType('RPAREN')) {
+						this.skipComments();
+						if (this.peekType('RPAREN')) break;
+						args.push(this.parse());
+						if (!this.match('COMMA')) break;
+					}
+					this.expect('RPAREN');
+					return {
+						type: 'MemberCallExpression',
+						object: obj,
+						property: property,
+						arguments: args
+					};
+				}
+				
+				obj = {
+					type: 'MemberExpression',
+					object: obj,
+					property: property,
+					computed: false
+				};
+			}
+		}
+		
+		return obj;
+	}
 
     // Парсинг new ClassName()
     parseNew() {

@@ -28,7 +28,7 @@ class StatementParser extends BaseParser {
         if (token.type === 'FN' && this.peekNext()?.type === 'IDENTIFIER') {
             const functionParser = new FunctionParser();
             return functionParser.parseFunction();
-        }
+        }/*
 
         // === КЛАССЫ ===
         if (token.type === 'CLASS') {
@@ -40,7 +40,12 @@ class StatementParser extends BaseParser {
         if (['IF', 'ELIF', 'ELSE', 'MATCH', 'WHILE', 'FOR', 'RETURN', 'BREAK', 'PRINT', 'INPUT'].includes(token.type)) {
             const controlParser = new ControlParser();
             return controlParser.parseControl();
-        }
+        }*/
+
+		// ⭐ RETURN — КЛЮЧЕВОЕ СЛОВО ЯЗЫКА
+		if (token.type === 'RETURN') {
+			return this.parseReturn();
+		}
 
         // === ВЫРАЖЕНИЕ ===
         // Всё остальное — выражение
@@ -113,6 +118,25 @@ class StatementParser extends BaseParser {
             body: statements
         };
     }
+
+	// ========== RETURN ==========
+	parseReturn() {
+		this.expect('RETURN');
+		let value = null;
+		
+		// Проверяем, есть ли выражение после return
+		if (!this.peekType('RBRACE') && 
+			!this.peekType('SEMICOLON') && 
+			!this.peekType('EOF')) {
+			value = this.expressionParser.parse();
+		}
+		
+		this.match('SEMICOLON');
+		return {
+			type: 'ReturnStatement',
+			value: value
+		};
+	}
 
     // ========== ПАРСИНГ ПРОГРАММЫ ==========
     parseProgram() {
