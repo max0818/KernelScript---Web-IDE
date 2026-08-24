@@ -231,12 +231,6 @@ class ExpressionParser extends BaseParser {
 
         // Объект: { key: value }
         if (token.type === 'LBRACE') {
-            // Проверяем, не блок ли это (для стрелочных функций)
-            // Если после { идёт не ключ:значение, а выражение — это блок
-            if (this.isBlockStart()) {
-                return this.parseBlock();
-            }
-            
             const node = this.parseObject();
             if (this.peekType('QUESTION')) {
                 return this.parseTernary(node);
@@ -257,59 +251,57 @@ class ExpressionParser extends BaseParser {
         }
 
         // --- ИДЕНТИФИКАТОРЫ ---
+		if (token.type === 'IDENTIFIER') {
+			this.advance();
+			const name = token.value;
 
-        if (token.type === 'IDENTIFIER') {
-            this.advance();
-            const name = token.value;
+			// new ClassName()
+			if (name === 'new') {
+				const node = this.parseNew();
+				if (this.peekType('QUESTION')) {
+					return this.parseTernary(node);
+				}
+				return node;
+			}
 
-            // new ClassName()
-            if (name === 'new') {
-                const node = this.parseNew();
-                if (this.peekType('QUESTION')) {
-                    return this.parseTernary(node);
-                }
-                return node;
-            }
+			// Вызов функции: name()
+			if (this.peekType('LPAREN')) {
+				const node = this.parseCall(name);
+				if (this.peekType('QUESTION')) {
+					return this.parseTernary(node);
+				}
+				return node;
+			}
 
-            // Вызов функции: name()
-            if (this.peekType('LPAREN')) {
-                const node = this.parseCall(name);
-                if (this.peekType('QUESTION')) {
-                    return this.parseTernary(node);
-                }
-                return node;
-            }
+			// ⭐ Доступ к свойству (obj.prop) или элементу массива (arr[0])
+			if (this.peekType('DOT') || this.peekType('LBRACKET')) {
+				const node = this.parseMember(name);
+				if (this.peekType('QUESTION')) {
+					return this.parseTernary(node);
+				}
+				return node;
+			}
 
-            // Доступ к свойству: obj.prop
-            if (this.peekType('DOT')) {
-                const node = this.parseMember(name);
-                if (this.peekType('QUESTION')) {
-                    return this.parseTernary(node);
-                }
-                return node;
-            }
+			// this
+			if (name === 'this') {
+				const node = { type: 'ThisExpression' };
+				if (this.peekType('QUESTION')) {
+					return this.parseTernary(node);
+				}
+				return node;
+			}
 
-            // this
-            if (name === 'this') {
-                const node = { type: 'ThisExpression' };
-                if (this.peekType('QUESTION')) {
-                    return this.parseTernary(node);
-                }
-                return node;
-            }
-
-            // Обычный идентификатор
-            const node = {
-                type: 'Identifier',
-                name: name
-            };
-            
-            // ⭐ ТЕРНАРНЫЙ ОПЕРАТОР ПОСЛЕ ИДЕНТИФИКАТОРА
-            if (this.peekType('QUESTION')) {
-                return this.parseTernary(node);
-            }
-            return node;
-        }
+			// Обычный идентификатор
+			const node = {
+				type: 'Identifier',
+				name: name
+			};
+			
+			if (this.peekType('QUESTION')) {
+				return this.parseTernary(node);
+			}
+			return node;
+		}
 
         // --- ГРУППИРОВКА ---
 
@@ -512,7 +504,11 @@ class ExpressionParser extends BaseParser {
 					property: index,
 					computed: true
 				};
-			} else if (this.peekType('DOT')) {
+				// ⭐ НЕ ВЫХОДИМ ИЗ ЦИКЛА! Продолжаем, если есть ещё . или [
+				continue;
+			}
+			
+			if (this.peekType('DOT')) {
 				this.advance();
 				const property = this.expect('IDENTIFIER').value;
 				
