@@ -39,6 +39,8 @@ aside button {
 	border-radius: 1000vh;
 	cursor: pointer;
 	transition: var(--main-transition);
+	filter: grayscale(1) brightness(1.25);
+	font-weight: bold;
 }
 
 aside button:hover {
