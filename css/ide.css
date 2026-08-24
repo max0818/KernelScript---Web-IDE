@@ -41,11 +41,13 @@ aside button {
 	transition: var(--main-transition);
 	filter: grayscale(1) brightness(1.25);
 	font-weight: bold;
+	opacity: .67;
 }
 
 aside button:hover {
 	color: var(--main-bg);
 	background: var(--main-color);
+	opacity: 1;
 }
 
 aside button:active {
@@ -54,6 +56,13 @@ aside button:active {
 
 aside h2 {
 	cursor: help;
+	opacity: .5;
+	transition: var(--main-transition);
+	margin: .75ch 0;
+}
+
+aside h2:hover {
+	opacity: 1;
 }
 
 /* Рабочее пространство */
