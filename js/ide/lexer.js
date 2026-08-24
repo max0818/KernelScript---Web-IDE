@@ -290,7 +290,11 @@ class KernelScriptLexer {
             '>>': 'SHIFT_RIGHT',
             '->': 'RETURN_ARROW',
             '=>': 'ARROW',
-            '...': 'REST'
+            '...': 'REST',
+			'+=': 'PLUS_ASSIGN',
+			'-=': 'MINUS_ASSIGN',
+			'*=': 'MULTIPLY_ASSIGN',
+			'/=': 'DIVIDE_ASSIGN'
         };
 
         // Проверяем трехсимвольные операторы
