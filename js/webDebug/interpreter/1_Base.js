@@ -19,13 +19,14 @@ class InterpreterState {
     static init(debug = false) {
         InterpreterState.clear();
         InterpreterState.debug = debug;
-        InterpreterState.environment = new Environment();
+        //InterpreterState.environment = new Environment();
     }
     
     // ⭐ ОЧИСТКА
     static clear() {
         InterpreterState.environment = null;
         InterpreterState.callStack = [];
+		InterpreterState.debug = false;
         InterpreterState.stepCounter = 0;
         InterpreterState.returnValue = null;
         InterpreterState.breakFlag = false;
@@ -208,14 +209,19 @@ class BaseInterpreter {
     // Вспомогательные методы
     formatValue(value) {
         if (value === null) return 'null';
-        if (value === undefined) return 'undefined';
         if (typeof value === 'string') return `"${value}"`;
-        if (typeof value === 'object') return JSON.stringify(value);
+        if (typeof value === 'object') {
+			try {
+				return JSON.stringify(value);
+			} catch (e) {
+				return String(value);
+			}
+		}
         return String(value);
     }
     
     isTruthy(value) {
-        if (value === null || value === undefined) return false;
+        if (value === null || value + '' === 'NaN') return false;
         if (typeof value === 'boolean') return value;
         if (typeof value === 'number') return value !== 0;
         if (typeof value === 'string') return value.length > 0;
@@ -228,7 +234,11 @@ class BaseInterpreter {
         if (a === b) return true;
         if (typeof a === 'number' && typeof b === 'number' && isNaN(a) && isNaN(b)) return true;
         if (typeof a === 'object' && typeof b === 'object') {
-            return JSON.stringify(a) === JSON.stringify(b);
+			try {
+				return JSON.stringify(a) === JSON.stringify(b);
+			} catch (e) {
+				return false;
+			}
         }
         return false;
     }
