@@ -104,6 +104,11 @@ class StatementExecutor extends BaseInterpreter {
     // ========== ПЕРЕМЕННАЯ ==========
     executeVariable(stmt) {
         this.log(`📦 Объявление переменной: ${stmt.kind} ${stmt.name}${stmt.varType ? ': ' + stmt.varType : ''}`);
+
+		// ⭐ ПРОВЕРЯЕМ ТИП МАССИВА
+		if (stmt.varType === 'array' && stmt.arrayElementType) {
+			this.log(`  ↳ Тип элементов массива: ${stmt.arrayElementType}`);
+		}
         
         // Проверяем Typing
         if (this.hasFlag('Typing')) {

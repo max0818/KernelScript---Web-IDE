@@ -75,13 +75,19 @@ class Environment {
                 throw new Error(`Нельзя изменить константу '${name}'`);
             }
 
-            // Проверка типов (если тип указан)
-            if (info.type && info.type !== 'any') {
-                const actualType = TypeSystem.getType(value);
-                if (!TypeSystem.isCompatible(actualType, info.type)) {
-                    throw new Error(`Тип '${actualType}' не соответствует объявленному '${info.type}' для переменной '${name}'`);
-                }
-            }
+            // ⭐ ПРОВЕРКА ТИПА МАССИВА
+			if (info.type && info.type !== 'any') {
+				const actualType = TypeSystem.getType(value);
+				
+				// Если это массив — проверяем элементы
+				if (Array.isArray(value)) {
+					TypeSystem.checkArrayType(value, info.type);
+				} else {
+					if (!TypeSystem.isCompatible(actualType, info.type)) {
+						throw new Error(`Тип '${actualType}' не соответствует объявленному '${info.type}'`);
+					}
+				}
+			}
 
             info.value = value;
             InterpreterState.log(`📝 Переменная изменена: ${name} = ${new BaseInterpreter().formatValue(value)}`);

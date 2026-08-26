@@ -78,22 +78,35 @@ class FunctionParser extends BaseParser {
 
             // Обычный параметр
             const name = this.expect('IDENTIFIER').value;
-            let type = 'any';
-            let defaultValue = null;
+			let type = 'any';
+			let arrayElementType = null;  // ← ДЛЯ МАССИВОВ
+			let defaultValue = null;
 
-            // : type
-            if (this.match('COLON')) {
-                type = this.expect('IDENTIFIER').value;
-            }
+			if (this.match('COLON')) {
+				// ⭐ ПРОВЕРЯЕМ НА array<type>
+				if (this.peekValue('array')) {
+					this.advance();
+					this.expect('LESS');
+					arrayElementType = this.expect('IDENTIFIER').value;
+					this.expect('GREATER');
+					type = 'array';
+				} else {
+					type = this.expect('IDENTIFIER').value;
+				}
+			}
 
-            // = значение (дефолтное)
-            if (this.match('ASSIGN')) {
-                defaultValue = this.expressionParser.parse();
-            }
+			if (this.match('ASSIGN')) {
+				defaultValue = this.expressionParser.parse();
+			}
 
-            params.push({ name, type, default: defaultValue });
+			params.push({ 
+				name, 
+				type, 
+				arrayElementType,  // ← НОВОЕ ПОЛЕ
+				default: defaultValue 
+			});
 
-            if (!this.match('COMMA')) break;
+			if (!this.match('COMMA')) break;
         }
 
         if (useObjectParams) {

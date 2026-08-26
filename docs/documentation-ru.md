@@ -20,6 +20,7 @@ KernelScript (KS) — язык программирования со строг�
 |`float`|Число с плавающей точкой|
 |`string`|Строка|
 |`array`|Массив|
+|`array<type>`|Массив с типом элементов|
 |`object`|Объект|
 |`function`|Функция|
 
@@ -60,7 +61,7 @@ var name = "KernelScript"
 ## 📚 Массивы и объекты
 
 ```
-var arr: array = [1, 2, 3]
+var arr: array<int> = [1, 2, 3]
 var obj: object = { name: "KS", license: "MIT" }
 ```
 

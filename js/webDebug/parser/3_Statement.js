@@ -69,35 +69,46 @@ class StatementParser extends BaseParser {
 
     // ========== ПЕРЕМЕННАЯ ==========
     parseVariable() {
-        const kind = this.match('VAR')?.value || 
-                     this.match('CONST')?.value || 
-                     this.error('Ожидается var или const');
-        
-        const name = this.expect('IDENTIFIER').value;
-        let varType = 'any';
-        let value = null;
+		const kind = this.match('VAR')?.value || 
+					this.match('CONST')?.value || 
+					this.error('Ожидается var или const');
+		
+		const name = this.expect('IDENTIFIER').value;
+		let varType = 'any';
+		let arrayElementType = null;  // ← ДЛЯ МАССИВОВ
+		let value = null;
 
-        // : type
-        if (this.match('COLON')) {
-            varType = this.expect('IDENTIFIER').value;
-        }
+		// : type
+		if (this.match('COLON')) {
+			// ⭐ ПРОВЕРЯЕМ НА array<type>
+			if (this.peekValue('array')) {
+				this.advance(); // съедаем 'array'
+				this.expect('LESS'); // <
+				arrayElementType = this.expect('IDENTIFIER').value; // тип элементов
+				this.expect('GREATER'); // >
+				varType = 'array';
+			} else {
+				varType = this.expect('IDENTIFIER').value;
+			}
+		}
 
-        // = value
-        if (this.match('ASSIGN')) {
-            value = this.expressionParser.parse();
-        }
+		// = value
+		if (this.match('ASSIGN')) {
+			value = this.expressionParser.parse();
+		}
 
-        // ; (опционально)
-        this.match('SEMICOLON');
+		// ; (опционально)
+		this.match('SEMICOLON');
 
-        return {
-            type: 'VariableDeclaration',
-            kind: kind,
-            name: name,
-            varType: varType,
-            value: value
-        };
-    }
+		return {
+			type: 'VariableDeclaration',
+			kind: kind,
+			name: name,
+			varType: varType,
+			arrayElementType: arrayElementType,  // ← НОВОЕ ПОЛЕ
+			value: value
+		};
+	}
 
     // ========== БЛОК (только для внутреннего использования) ==========
     parseBlock() {

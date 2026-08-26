@@ -107,8 +107,19 @@ class ClassParser extends BaseParser {
 		const name = this.expect('IDENTIFIER').value;
 		
 		let fieldType = 'any';
+		let arrayElementType = null;  // ← ДЛЯ МАССИВОВ
+
 		if (this.match('COLON')) {
-			fieldType = this.expect('IDENTIFIER').value;
+			// ⭐ ПРОВЕРЯЕМ НА array<type>
+			if (this.peekValue('array')) {
+				this.advance(); // съедаем 'array'
+				this.expect('LESS'); // <
+				arrayElementType = this.expect('IDENTIFIER').value;
+				this.expect('GREATER'); // >
+				fieldType = 'array';
+			} else {
+				fieldType = this.expect('IDENTIFIER').value;
+			}
 		}
 
 		let value = null;
@@ -119,9 +130,10 @@ class ClassParser extends BaseParser {
 		this.match('SEMICOLON');
 
 		return {
-			type: 'FieldDeclaration',      // ← ИСПРАВЛЕНО!
+			type: 'FieldDeclaration',
 			name: name,
-			fieldType: fieldType,          // ← ИСПРАВЛЕНО!
+			fieldType: fieldType,
+			arrayElementType: arrayElementType,  // ← НОВОЕ ПОЛЕ
 			value: value,
 			isStatic: isStatic,
 			isPrivate: isPrivate
@@ -193,20 +205,34 @@ class ClassParser extends BaseParser {
 
             // Обычный параметр
             const name = this.expect('IDENTIFIER').value;
-            let type = 'any';
-            let defaultValue = null;
+			let type = 'any';
+			let arrayElementType = null;  // ← ДЛЯ МАССИВОВ
+			let defaultValue = null;
 
-            if (this.match('COLON')) {
-                type = this.expect('IDENTIFIER').value;
-            }
+			if (this.match('COLON')) {
+				if (this.peekValue('array')) {
+					this.advance();
+					this.expect('LESS');
+					arrayElementType = this.expect('IDENTIFIER').value;
+					this.expect('GREATER');
+					type = 'array';
+				} else {
+					type = this.expect('IDENTIFIER').value;
+				}
+			}
 
-            if (this.match('ASSIGN')) {
-                defaultValue = this.expressionParser.parse();
-            }
+			if (this.match('ASSIGN')) {
+				defaultValue = this.expressionParser.parse();
+			}
 
-            params.push({ name, type, default: defaultValue });
+			params.push({ 
+				name, 
+				type, 
+				arrayElementType,  // ← НОВОЕ ПОЛЕ
+				default: defaultValue 
+			});
 
-            if (!this.match('COMMA')) break;
+			if (!this.match('COMMA')) break;
         }
 
         return { params, restParam, useObjectParams };

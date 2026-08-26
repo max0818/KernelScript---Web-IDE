@@ -446,11 +446,19 @@ class ExpressionExecutor extends BaseInterpreter {
 
     // ========== МАССИВ ==========
     evaluateArray(expr) {
-        this.log(`  📦 Создание массива`);
-        const elements = expr.elements.map(el => this.evaluate(el));
-        this.log(`  ↳ Элементы: ${elements.map(e => this.formatValue(e)).join(', ')}`);
-        return elements;
-    }
+		this.log(`  📦 Создание массива`);
+		const elements = expr.elements.map(el => this.evaluate(el));
+		this.log(`  ↳ Элементы: ${elements.map(e => this.formatValue(e)).join(', ')}`);
+		
+		// ⭐ ПРОВЕРЯЕМ ТИПЫ ЭЛЕМЕНТОВ
+		const elementType = TypeSystem.getArrayType(elements);
+		this.log(`  ↳ Тип элементов: ${elementType}`);
+		
+		// Сохраняем тип массива как свойство
+		elements._elementType = elementType;
+		
+		return elements;
+	}
 
     // ========== ОБЪЕКТ ==========
     evaluateObject(expr) {

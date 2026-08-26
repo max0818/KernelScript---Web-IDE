@@ -19,7 +19,7 @@ KernelScript (KS) is a statically typed programming language with modular archit
 |`int`|Integer number|
 |`float`|Floating-point number|
 |`string`|Text string|
-|`array`|Array|
+|`array<type>`|Array with element type|
 |`object`|Object|
 |`function`|Function|
 
@@ -60,7 +60,7 @@ var name = "KernelScript"
 ## 📚 Arrays and Objects
 
 ```
-var arr: array = [1, 2, 3]
+var arr: array<int> = [1, 2, 3]
 var obj: object = { name: "KS", license: "MIT" }
 ```
 
