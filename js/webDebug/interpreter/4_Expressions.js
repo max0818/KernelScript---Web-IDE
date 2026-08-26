@@ -322,17 +322,20 @@ class ExpressionExecutor extends BaseInterpreter {
             if (expr.name === 'print') {
                 const value = args.length > 0 ? args[0] : '';
                 this.log(`  🖨️  Print: ${this.formatValue(value)}`);
-                console.log(value);
+                //console.log(value);
+				this.getConsoleObject().print(value);
                 return;
             }
             if (expr.name === 'input') {
-                const prompt = args.length > 0 ? String(args[0]) : '';
+				const prompt = args.length > 0 ? String(args[0]) : '';
                 const result = prompt(prompt);
                 this.log(`  ⌨️  Input: ${this.formatValue(result)}`);
+				this.getConsoleObject().input(prompt);
                 return result;
             }
             if (expr.name === 'clear') {
-                console.clear();
+                //console.clear();
+				this.getConsoleObject().clear();
                 return;
             }
         }
@@ -646,9 +649,9 @@ class ExpressionExecutor extends BaseInterpreter {
 
     getConsoleObject() {
         return {
-            print: (...args) => console.log(...args),
-            input: (prompt) => prompt(prompt),
-            clear: () => console.clear()
+            print: (...args) => debugConsole.print(...args),
+            input: (prompt) => debugConsole.input(prompt),
+            clear: () => debugConsole.clear()
         };
     }
 

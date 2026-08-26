@@ -41,26 +41,10 @@ KernelScript Web IDE
 `);
 
 runBtn.onclick = () => {
-    debugConsole.close();
-    debugConsole.open();
-    
-    try {
-        const codeValue = code.value;
-        const parser = new TokensAssembler(codeValue);
-        const ast = parser.parse();
-        
-        // ⭐ Передаём debugConsole в интерпретатор
-        const interpreter = new KSInterpreter(ast, true, debugConsole);
-        const result = interpreter.execute();
-        
-        if (result !== null && result !== undefined) {
-            debugConsole.print('Результат: ' + JSON.stringify(result));
-        }
-    } catch (error) {
-        // ⭐ Выводим ошибку в DebugConsole
-        debugConsole.print('❌ ' + error.message);
-        console.error(error);
-    }
+	debugConsole.close();
+	debugConsole.open();
+
+	new KSInterpreter(new TokensAssembler(code.value).parse()).execute();
 };
 
 downloadBtn.onclick = () => {

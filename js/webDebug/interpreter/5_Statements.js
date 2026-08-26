@@ -344,7 +344,7 @@ class StatementExecutor extends BaseInterpreter {
     }
 
     // ========== BREAK ==========
-    executeBreak(stmt) {
+    executeBreak() {
         this.log(`🛑 Break`);
         this.setBreak();
     }

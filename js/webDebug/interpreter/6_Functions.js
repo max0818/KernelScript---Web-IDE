@@ -268,9 +268,9 @@ class FunctionExecutor extends BaseInterpreter {
 
     getConsoleObject() {
         return {
-            print: (...args) => console.log(...args),
-            input: (prompt) => prompt(prompt),
-            clear: () => console.clear()
+            print: (...args) => debugConsole.print(...args),
+            input: (prompt) => debugConsole.input(prompt),
+            clear: () => debugConsole.clear()
         };
     }
 
