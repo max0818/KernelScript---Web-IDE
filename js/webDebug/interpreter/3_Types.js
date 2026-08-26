@@ -44,20 +44,28 @@ class TypeSystem {
     }
 
     // Проверить тип с учётом флага Typing
-    static checkType(value, expectedType, context = '') {
-        // Если тип не указан или any — пропускаем
-        if (!expectedType || expectedType === 'any') return true;
-        
-        const actualType = TypeSystem.getType(value);
-        
-        if (!TypeSystem.isCompatible(actualType, expectedType)) {
-            throw new Error(
-                `Тип '${actualType}' не соответствует ожидаемому '${expectedType}'${context ? ' в ' + context : ''}`
-            );
-        }
-        
-        return true;
-    }
+    static checkType(value, expectedType, context = '', arrayElementType = null) {
+		if (!expectedType || expectedType === 'any') return true;
+		
+		const actualType = TypeSystem.getType(value);
+		
+		// ⭐ ПРОВЕРКА МАССИВА
+		if (expectedType === 'array' && arrayElementType) {
+			if (!Array.isArray(value)) {
+				throw new Error(`Ожидался массив, получен ${actualType}${context ? ' в ' + context : ''}`);
+			}
+			TypeSystem.checkArrayType(value, arrayElementType);
+			return true;
+		}
+		
+		if (!TypeSystem.isCompatible(actualType, expectedType)) {
+			throw new Error(
+				`Тип '${actualType}' не соответствует ожидаемому '${expectedType}'${context ? ' в ' + context : ''}`
+			);
+		}
+		
+		return true;
+	}
 
     // ========== ПРИВЕДЕНИЕ ТИПОВ ==========
     

@@ -19,12 +19,18 @@ class Environment {
             throw new Error(`Переменная '${name}' уже объявлена в этой области`);
         }
 
+		// ⭐ ПРОВЕРКА МАССИВА
+		if (type === 'array' && arrayElementType && value !== null) {
+			TypeSystem.checkArrayType(value, arrayElementType);
+		}
+
         // Сохраняем переменную
         this.variables[name] = {
             value: value,
             type: type,
             kind: kind,
-            isConst: isConst
+            isConst: isConst,
+        	arrayElementType: arrayElementType  // ← НОВОЕ ПОЛЕ
         };
 
         if (isConst) {
