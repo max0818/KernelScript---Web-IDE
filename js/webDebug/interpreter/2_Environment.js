@@ -13,7 +13,7 @@ class Environment {
     // ========== ОСНОВНЫЕ МЕТОДЫ ==========
 
     // Объявление переменной
-    declare(name, value = null, type = 'any', kind = 'var', isConst = false) {
+    declare(name, value = null, type = 'any', kind = 'var', isConst = false, arrayElementType = null) {
         // Проверяем, не объявлена ли уже переменная в текущей области
         if (this.variables[name] !== undefined) {
             throw new Error(`Переменная '${name}' уже объявлена в этой области`);
@@ -30,7 +30,7 @@ class Environment {
             type: type,
             kind: kind,
             isConst: isConst,
-        	arrayElementType: arrayElementType  // ← НОВОЕ ПОЛЕ
+        	arrayElementType: arrayElementType || null
         };
 
         if (isConst) {

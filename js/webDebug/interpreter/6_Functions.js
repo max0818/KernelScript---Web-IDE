@@ -60,14 +60,28 @@ class FunctionExecutor extends BaseInterpreter {
                     TypeSystem.checkType(value, param.type, `параметр '${param.name}' в функции '${funcName}'`);
                 }
 
-                funcEnv.declare(param.name, value, param.type || 'any', 'var', false);
+                funcEnv.declare(
+					param.name,
+					value,
+					param.type || 'any',
+					'var',
+					false,
+					param.arrayElementType || null
+				);
                 paramIndex++;
             }
 
             // Rest-параметр
             if (func.restParam) {
                 const restArgs = args.slice(paramIndex);
-                funcEnv.declare(func.restParam.name, restArgs, 'array', 'var', false);
+                funcEnv.declare(
+					func.restParam.name,
+					restArgs,
+					'array',
+					'var',
+					false,
+					func.restParam.arrayElementType || null
+				);
                 this.log(`  ↳ Rest-параметр ${func.restParam.name} = [${restArgs.map(a => this.formatValue(a)).join(', ')}]`);
             }
 

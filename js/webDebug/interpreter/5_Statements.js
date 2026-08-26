@@ -200,6 +200,37 @@ class StatementExecutor extends BaseInterpreter {
                 closure: { env: this.env }
             };
         }
+
+		// ⭐ СОЗДАЁМ ОБЪЕКТ КЛАССА В ОКРУЖЕНИИ
+		const classObject = {};
+		
+		// Добавляем статические поля
+		for (const prop of classDef.staticProperties || []) {
+			if (prop.type === 'FieldDeclaration') {
+				let value = prop.value ? this.expressionExecutor.evaluate(prop.value) : null;
+				classObject[prop.name] = value;
+			}
+		}
+
+		// Добавляем статические методы
+		for (const prop of classDef.staticProperties || []) {
+			if (prop.type === 'MethodDeclaration') {
+				classObject[prop.name] = (...args) => {
+					// Вызов статического метода
+					const classExecutor = new ClassExecutor();
+					return classExecutor.callStaticMethod(stmt.name, prop.name, args);
+				};
+			}
+		}
+
+		// ⭐ СОХРАНЯЕМ ОБЪЕКТ КЛАССА В ОКРУЖЕНИИ
+		this.env.declare(
+			stmt.name,
+			classObject,
+			'object',
+			'var',
+			false
+		);
         
         this.env.declareClass(stmt.name, classDef);
     }

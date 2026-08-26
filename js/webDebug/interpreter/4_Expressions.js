@@ -114,6 +114,30 @@ class ExpressionExecutor extends BaseInterpreter {
             return this.getConsoleObject();
         }
 
+		// ⭐ ПРОВЕРЯЕМ, НЕ ЯВЛЯЕТСЯ ЛИ ИМЯ КЛАССОМ
+		try {
+			const classDef = this.env.getClass(name);
+			if (classDef) {
+				// Возвращаем объект класса (если он есть в окружении)
+				try {
+					return this.env.get(name);
+				} catch (e) {
+					// Если объекта класса нет — создаём его
+					const classObject = {};
+					// Добавляем статические члены
+					for (const prop of classDef.staticProperties || []) {
+						if (prop.type === 'FieldDeclaration') {
+							classObject[prop.name] = prop.value ? this.evaluate(prop.value) : null;
+						}
+					}
+					this.env.declare(name, classObject, 'object', 'var', false);
+					return classObject;
+				}
+			}
+		} catch (e) {
+			// Не класс — продолжаем
+		}
+
         // Ищем в окружении
         try {
             const value = this.env.get(name);
