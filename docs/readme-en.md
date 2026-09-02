@@ -29,20 +29,22 @@ flag Console # Adds print, input, clear
 flag Math # Adds math methods and constants
 flag Typing # Makes type declarations mandatory
 
-fn circleArea(r: float) -> float {
+fn circleArea(r: float): float {
     return Math.PI * r ** 2
 }
 
-var radius: float = 5.0
+var radius: float = 5
 var area: float = circleArea(radius)
 
+print(`Radius: ${radius}`)
 print("Circle area: " + area)
 
 /*
 
 Console output:
 
-78.53981633974483
+Radius: 5.0
+Circle area: 78.53981633974483
 
 */
 ```
@@ -88,7 +90,7 @@ Flags are placed at the top of the file.
 
 ## Type System
 
-- `int -> float` — allowed (safe widening)
+- `int` to `float` — allowed (safe widening)
 - `Typing` flag requires explicit type annotations
 - `;` — statement separator (optional)
 
