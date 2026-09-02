@@ -154,16 +154,16 @@ while (true) {
 ```
 # Standard function
 
-fn name(args) -> type {
+fn name(args): type {
     ...
     return value
     ...
 }
 
 
-# Arrow function
+# Function in variable
 
-var name: function = fn(args) -> type => {
+var name: function = fn(args): type {
     ...
     return value
     ...
@@ -173,7 +173,7 @@ var name: function = fn(args) -> type => {
 ### Example
 
 ```
-fn add(a: int, b: int) -> int {
+fn add(a: int, b: int): int {
     return a + b
 }
 ```
@@ -181,7 +181,7 @@ fn add(a: int, b: int) -> int {
 ### Features
 
 - `...args` — rest parameter (any number of arguments)
-- `-> type` — return type annotation
+- ` : type` — return type annotation
 
 ---
 
@@ -191,7 +191,7 @@ fn add(a: int, b: int) -> int {
 
 ```
 class Animal {
-    static private secret: int = 1234
+    private static secret: int = 1234
     static sayEnd: string = " says hello"
 
     name: string
@@ -201,7 +201,7 @@ class Animal {
     }
 
     speak() {
-        print(this.name + Animal.sayEnd)
+        print(`${this.name}: ${Animal.sayEnd}`)
     }
 }
 ```
@@ -249,7 +249,7 @@ Flags are declared at the top of the file.
 
 ## 📌 Special Notes
 
-- `int -> float` — allowed (safe widening)
+- `int to float` — allowed (safe widening)
 - `Typing` flag requires explicit type annotations
 - `;` — statement separator (optional)
 
@@ -264,20 +264,21 @@ flag Console
 flag Math
 flag Typing
 
-fn circleArea(r: float) -> float {
+fn circleArea(r: float): float {
     return Math.PI * r ** 2
 }
 
-var radius: float = 5.0
+var radius: float = 5
 var area: float = circleArea(radius)
 
+print(`Radius: ${radius}`)
 print("Circle area: " + area)
 
 /*
-
 Console output:
 
-78.53981633974483
+Radius: 5.0
+Circle area: 78.53981633974483
 
 */
 ```
