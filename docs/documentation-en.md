@@ -249,7 +249,7 @@ Flags are declared at the top of the file.
 
 ## 📌 Special Notes
 
-- `int to float` — allowed (safe widening)
+- `int` to `float` — allowed (safe widening)
 - `Typing` flag requires explicit type annotations
 - `;` — statement separator (optional)
 
