@@ -20,7 +20,7 @@ KernelScript (KS) is a statically typed programming language with modular archit
 |`float`|Floating-point number|
 |`string`|Text string|
 |`array<type>`|Array with element type|
-|`object`|Object|
+|`object<type>`|Object|
 |`function`|Function|
 
 ---
