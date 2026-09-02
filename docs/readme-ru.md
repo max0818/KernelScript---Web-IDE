@@ -29,20 +29,22 @@ flag Console # Добавляет print, input, clear
 flag Math # Добавляет методы и константы для арифметики
 flag Typing # Делает обязательным указание типом
 
-fn circleArea(r: float) -> float {
+fn circleArea(r: float): float {
     return Math.PI * r ** 2
 }
 
-var radius: float = 5.0
+var radius: float = 5
 var area: float = circleArea(radius)
 
+print(`Радиус: ${radius}`)
 print("Площадь круга: " + area)
 
 /*
 
 Вывод в консоли:
 
-78.53981633974483
+Радиус: 5.0
+Площадь круга: 78.53981633974483
 
 */
 ```
@@ -88,7 +90,7 @@ flag Console; while (true) { print('Ваше значение: ' + input('Вве
 
 ## Система типов
 
-- `int → float` — разрешено (безопасное расширение)
+- `int` в `float` — разрешено (безопасное расширение)
 - Флаг `Typing` требует явного указания типа
 - `;` — разделитель
 
