@@ -155,7 +155,7 @@ while (true) {
 ```
 # Обычная структура
 
-fn имя(аргументы) -> тип {
+fn имя(аргументы): тип {
     ...
     return значение
 	...
@@ -164,7 +164,7 @@ fn имя(аргументы) -> тип {
 
 # Стрелочная структура
 
-var имя: function = fn(аргументы) -> тип => {
+var имя: function = fn(аргументы): тип => {
 	...
 	return значение
 	...
@@ -174,7 +174,7 @@ var имя: function = fn(аргументы) -> тип => {
 ### Пример
 
 ```
-fn add(a: int, b: int) -> int {
+fn add(a: int, b: int): int {
     return a + b
 }
 ```
@@ -182,7 +182,7 @@ fn add(a: int, b: int) -> int {
 ### Особенности
 
 - `...аргументы` — rest-параметр (любое число аргументов)
-- ` -> тип` — тип возвращаемого значения
+- ` : тип` — тип возвращаемого значения
 
 ---
 
@@ -192,7 +192,7 @@ fn add(a: int, b: int) -> int {
 
 ```
 class Animal {
-	static private secret: int = 1234
+	private static secret: int = 1234
 	static sayEnd: string = " says hello"
 
     name: string
@@ -250,7 +250,7 @@ class Dog extends Animal {
 
 ## 📌 Разные особенности
 
-- `int → float` — разрешено (безопасное расширение)
+- `int -> float` — разрешено (безопасное расширение)
 - Флаг `Typing` требует явного указания типа
 - `;` — разделитель
 
@@ -265,20 +265,21 @@ flag Console # Добавляет print, input, clear
 flag Math # Добавляет методы и константы для арифметики
 flag Typing # Делает обязательным указание типом
 
-fn circleArea(r: float) -> float {
+fn circleArea(r: float): float {
     return Math.PI * r ** 2
 }
 
-var radius: float = 5.0
+var radius: float = 5
 var area: float = circleArea(radius)
 
+print(`Радиус: ${radius}`)
 print("Площадь круга: " + area)
 
 /*
-
 Вывод в консоли:
 
-78.53981633974483
+Радиус: 5
+Площадь круга: 78.53981633974483
 
 */
 ```
